@@ -243,7 +243,10 @@ for (const mobile of [false,true]) {
    await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=select]').click();await expect(page.locator('.smart-dock')).toBeHidden();
    expect(await page.locator('.smart-ink').evaluate(el=>getComputedStyle(el).pointerEvents)).toBe('none');
    const beforeMove=await page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()));
-   await draw({x:from.x+45,y:from.y+45},{x:from.x+85,y:from.y+75});
+   const inkBox=await page.locator('.smart-ink').boundingBox();
+   const last=beforeMove.at(-1).points;
+   const hit={x:inkBox.x+((last[0].x+last.at(-1).x)/2)*inkBox.width,y:inkBox.y+((last[0].y+last.at(-1).y)/2)*inkBox.height};
+   await draw(hit,{x:hit.x+35,y:hit.y+25});
    const afterMove=await page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()));
    expect(afterMove.at(-1).points[0]).not.toEqual(beforeMove.at(-1).points[0]);
    await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=crop]').click();await expect(page.locator('.smart-dock')).toBeHidden();
@@ -281,7 +284,7 @@ test('admin PDF upload reaches real backend, retains draft for review and import
   expect(uploaded).toBe(1);expect(deleted).toBe(1);expect(app.store.getContent().questions.length).toBe(before);
   await page.locator('[data-ai-question="0"] [name=approved]').check();
   await page.locator('[data-ai-question="0"] [name=question]').fill('سؤال راجعه المالك: ما قيمة س إذا كان س + ٢ = ٥؟');
-  await page.reload();await expect(page.locator('[data-ai-question]')).toHaveCount(2);
+  await page.reload();await page.locator('[data-admin-tab=content-studio]').first().click();await expect(page.locator('[data-ai-question]')).toHaveCount(2);
   await expect(page.locator('#ai-pdf-name')).toContainText('مسودة مستعادة');
   await expect(page.locator('[data-ai-question="0"] [name=question]')).toHaveValue('سؤال راجعه المالك: ما قيمة س إذا كان س + ٢ = ٥؟');
   await expect(page.locator('[data-ai-question="0"] [name=approved]')).toBeChecked();
