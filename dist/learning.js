@@ -369,7 +369,7 @@ ${upcoming.length ? `<section class="dash-card"><div class="dash-card-head"><h2>
   }
   function drawSettings() {
     const p = me.profile;
-    target.innerHTML = `<form id="learning-settings" class="panel"><div class="form-grid">${field("hours", "ساعات المذاكرة يوميًا", p.dailyMinutes ? p.dailyMinutes / 60 : "", "number", 'min="0.25" max="12" step="0.25" required')}${field("examDate", "موعد الاختبار", p.examDate, "date")}${field("targetScore", "الدرجة المستهدفة", p.targetScore, "number", 'min="0" max="100"')}</div><label>أيام المذاكرة</label>${daysInputs(p.studyDays)}${consent(p)}<p class="muted spaced">سيعاد توزيع المتبقي من اليوم وفق وقتك الجديد. ما أنجزته يبقى محفوظًا.</p><button class="btn btn-primary spaced" type="submit">احفظ وأعد حساب خطتي ${icon("calendar")}</button><div id="learning-form-error" class="form-error" role="alert"></div></form>`;
+    target.innerHTML = `<form id="learning-settings" class="panel"><div class="form-grid">${field("hours", "ساعات المذاكرة يوميًا", p.dailyMinutes ? p.dailyMinutes / 60 : "", "number", 'min="0.25" max="12" step="0.25" required')}${field("examDate", "موعد الاختبار", p.examDate, "date")}</div><label>أيام المذاكرة</label>${daysInputs(p.studyDays)}${consent(p)}<p class="muted spaced">سيعاد توزيع المتبقي من اليوم وفق وقتك الجديد. ما أنجزته يبقى محفوظًا.</p><button class="btn btn-primary spaced" type="submit">احفظ وأعد حساب خطتي ${icon("calendar")}</button><div id="learning-form-error" class="form-error" role="alert"></div></form>`;
   }
   async function listTeachers() {
     const q = document.querySelector("#instructor-query")?.value || "",
