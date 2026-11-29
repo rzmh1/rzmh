@@ -149,6 +149,7 @@ test("onboarding screens submit independent answers, allow skipping, and choose 
     };
     location.hash = "#/welcome";
     dispose();
+    root.innerHTML = "";
     dispose = mountLearning("welcome", null, (s) => errors.push(s), () => {});
     for (let i = 0; i < 10 && !root.innerHTML.includes("welcome-form"); i++)
       await setImmediate();
