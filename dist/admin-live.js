@@ -481,7 +481,7 @@ export function mountAdminLive(tab, toast, render) {
             access: "paid",
             visible: false,
             demo: false,
-            level: "intermediate",
+            level: "general",
             trackIds: track ? [track.id] : [],
             courseId: null,
             topicId: null
