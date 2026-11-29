@@ -567,7 +567,8 @@ export function mountAdminLive(tab, toast, render) {
       status.textContent =
         "احفظ التغييرات أولًا، ثم اختبر الاتصال بالإعدادات المحفوظة.";
   };
-  const change = (ev) => {\n    if (tab === "content-studio" && ev.target.id === "ai-pdf-file") {
+  const change = (ev) => {
+    if (tab === "content-studio" && ev.target.id === "ai-pdf-file") {
       const file = ev.target.files?.[0];
       const label = document.querySelector("#ai-pdf-name");
       if (label) label.textContent = file ? file.name + " · " + (file.size / 1048576).toFixed(2) + " MB" : "لم يتم اختيار ملف بعد";
