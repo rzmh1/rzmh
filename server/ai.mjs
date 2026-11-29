@@ -336,3 +336,154 @@ export async function tutor(store, user, input, educationContext = null, resourc
     throw err;
   }
 }
+
+
+/**
+ * Admin-only content authoring workflow.
+ * Accepts one PDF lesson, asks the model for original practice questions,
+ * and returns an editable draft. Nothing is published by this function.
+ */
+export async function generateQuestionsFromPdf(store, user, input) {
+  const settings = store.setting("ai");
+  const key = settings.secrets?.apiKey || process.env.OPENAI_API_KEY;
+  if (!key) fail(503, "لم يُضبط مفتاح OpenAI على الخادم.");
+  const name = cleanText(input.name || "lesson.pdf", 180);
+  const mimeType = cleanText(input.mimeType || "", 80);
+  const encoded = input.data;
+  const count = Number(input.count || 10);
+  if (mimeType !== "application/pdf" || typeof encoded !== "string" ||
+      encoded.length > 11 * 1024 * 1024 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))
+    fail(400, "ارفع ملف PDF صالحًا لا يتجاوز ٨ ميجابايت.");
+  if (!Number.isInteger(count) || count < 1 || count > 30)
+    fail(400, "عدد الأسئلة يجب أن يكون بين ١ و٣٠.");
+  const bytes = Buffer.from(encoded, "base64");
+  if (!bytes.length || bytes.length > 8 * 1024 * 1024 ||
+      bytes.toString("base64").replace(/=+$/, "") !== encoded.replace(/=+$/, "") ||
+      bytes.toString("ascii", 0, 5) !== "%PDF-")
+    fail(400, "محتوى الملف لا يطابق ملف PDF صالحًا أو أن حجمه أكبر من ٨ ميجابايت.");
+  const sectionId = cleanText(input.sectionId || "", 100);
+  const subject = cleanText(input.subject || "", 80);
+  const content = store.getContent();
+  const section = content.sections.find((s) => s.id === sectionId);
+  if (!section || !subject) fail(400, "اختر القسم والمادة قبل إنشاء الأسئلة.");
+  rateLimitAdminAi(store, user);
+  let fileId = null;
+  try {
+    const form = new FormData();
+    form.append("purpose", "user_data");
+    form.append("file", new Blob([bytes], { type: "application/pdf" }), name);
+    const uploaded = await fetch("https://api.openai.com/v1/files", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + key },
+      body: form,
+      signal: AbortSignal.timeout(60000),
+    });
+    const uploadData = await uploaded.json();
+    if (!uploaded.ok || !uploadData.id)
+      fail(502, "تعذر رفع ملف PDF إلى خدمة الذكاء الاصطناعي. تحقق من إعدادات OpenAI وحجم الملف.");
+    fileId = uploadData.id;
+    const schema = {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        questions: {
+          type: "array",
+          minItems: 1,
+          maxItems: count,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              text: { type: "string" },
+              options: { type: "array", minItems: 4, maxItems: 4, items: { type: "string" } },
+              correct: { type: "integer", minimum: 0, maximum: 3 },
+              explanation: { type: "string" },
+              difficulty: { type: "string", enum: ["تأسيس", "متوسط", "متقدم"] },
+              skill: { type: "string" }
+            },
+            required: ["text", "options", "correct", "explanation", "difficulty", "skill"]
+          }
+        },
+        sourceSummary: { type: "string" },
+        warnings: { type: "array", items: { type: "string" } }
+      },
+      required: ["questions", "sourceSummary", "warnings"]
+    };
+    const prompt = [
+      "أنت محرر محتوى تعليمي لمنصة رُزمة. اقرأ ملف الدرس المرفق نفسه، ولا تفترض أنك قرأت صفحات لم تستطع معالجتها.",
+      "أنشئ أسئلة تدريبية أصلية تقيس المفاهيم والمهارات الموجودة في الدرس. لا تنسخ أسئلة الكتاب أو صياغته حرفيًا؛ أعد بناء سؤال جديد يقيس المهارة نفسها.",
+      "اكتب كل سؤال بالعربية الواضحة، وأنتج أربعة اختيارات مع إجابة واحدة صحيحة فقط. اجعل المشتتات معقولة وغير ملتبسة، ولا تجعل الإجابة الصحيحة دائمًا في الموضع نفسه.",
+      "اشرح سبب الإجابة الصحيحة باختصار وبالاستناد إلى الملف فقط. لا تخترع معلومات إذا لم يدعمها الدرس. إذا كان الملف لا يحتوي مادة كافية، أعد عددًا أقل من الأسئلة وأضف تحذيرًا.",
+      "المادة والقسم المحددان من المالك هما: " + section.title + " / " + subject + ".",
+      "عنوان الدرس: " + cleanText(input.lessonTitle || name, 180) + ".",
+      "أنشئ حتى " + count + " سؤالًا. أعد JSON مطابقًا للمخطط فقط."
+    ].join("\n");
+    const response = await responses(settings, {
+      model: settings.model,
+      store: false,
+      max_output_tokens: Math.max(1200, Math.min(Number(settings.maxTokens) || 6000, 12000)),
+      input: [{
+        role: "user",
+        content: [
+          { type: "input_text", text: prompt },
+          { type: "input_file", file_id: fileId }
+        ]
+      }],
+      text: {
+        format: {
+          type: "json_schema",
+          name: "ruzmah_question_draft",
+          strict: true,
+          schema
+        }
+      }
+    });
+    let parsed;
+    try { parsed = JSON.parse(response.text); }
+    catch { fail(502, "وصل رد الذكاء الاصطناعي لكن تعذر قراءة الأسئلة بصيغة منظمة. أعد المحاولة."); }
+    const questions = (parsed.questions || []).filter((q) =>
+      typeof q.text === "string" && q.text.trim().length >= 8 &&
+      Array.isArray(q.options) && q.options.length === 4 &&
+      q.options.every((o) => typeof o === "string" && o.trim()) &&
+      Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 3 &&
+      typeof q.explanation === "string" && q.explanation.trim()
+    ).slice(0, count).map((q) => ({
+      text: cleanText(q.text, 1600),
+      options: q.options.map((o) => cleanText(o, 500)),
+      correct: q.correct,
+      explanation: cleanText(q.explanation, 2400),
+      difficulty: ["تأسيس", "متوسط", "متقدم"].includes(q.difficulty) ? q.difficulty : "متوسط",
+      skill: cleanText(q.skill || subject, 120)
+    }));
+    if (!questions.length) fail(502, "لم ينتج الملف أسئلة صالحة للمراجعة.");
+    const inp = response.usage.input_tokens || 0;
+    const out = response.usage.output_tokens || 0;
+    const cost = Number.isFinite(settings.inputPrice) && Number.isFinite(settings.outputPrice)
+      ? (inp * settings.inputPrice + out * settings.outputPrice) / 1000000 : null;
+    store.db.prepare(
+      "INSERT INTO ai_usage(id,user_id,day,status,model,input_tokens,output_tokens,cost,created_at) VALUES(?,?,?,?,?,?,?,?,?)"
+    ).run(randomUUID(), user.id, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" }),
+      "success", settings.model, inp, out, cost, new Date().toISOString());
+    store.audit(user.id, "ai.questions.generate", name, { count: questions.length, sectionId, subject });
+    return { questions, sourceSummary: cleanText(parsed.sourceSummary || "", 1200),
+      warnings: (parsed.warnings || []).map((x) => cleanText(x, 500)).slice(0, 12),
+      model: settings.model, usage: { inputTokens: inp, outputTokens: out } };
+  } finally {
+    if (fileId) {
+      try {
+        await fetch("https://api.openai.com/v1/files/" + encodeURIComponent(fileId), {
+          method: "DELETE", headers: { Authorization: "Bearer " + key },
+          signal: AbortSignal.timeout(15000)
+        });
+      } catch { /* Temporary provider file cleanup is best-effort. */ }
+    }
+  }
+}
+function rateLimitAdminAi(store, user) {
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
+  const used = store.db.prepare(
+    "SELECT count(*) n FROM ai_usage WHERE user_id=? AND day=? AND status IN ('success','pending','test')"
+  ).get(user.id, day).n;
+  if (used >= 100) fail(429, "وصلت إلى حد إنشاء المحتوى اليومي (١٠٠ طلب).");
+}
