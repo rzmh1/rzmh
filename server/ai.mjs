@@ -389,8 +389,6 @@ export async function generateQuestionsFromPdf(store, user, input) {
       properties: {
         questions: {
           type: "array",
-          minItems: 1,
-          maxItems: count,
           items: {
             type: "object",
             additionalProperties: false,
