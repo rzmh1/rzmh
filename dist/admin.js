@@ -23,6 +23,7 @@ const tabs = [
   ["instructors", "المدرسون والمصادر"],
   ["scheduler", "قواعد الجدولة"],
   ["courses", "الدورات والدروس"],
+  ["content-studio", "استوديو المحتوى الذكي"],
   ["questions", "بنك الأسئلة"],
   ["tests", "الاختبارات"],
   ["updates", "التحديثات والتجميعات"],
@@ -54,6 +55,7 @@ function content() {
   if (
     [
       "overview",
+      "content-studio",
       "storefront",
       "policies",
       "instructors",
