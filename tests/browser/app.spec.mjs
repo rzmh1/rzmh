@@ -176,6 +176,7 @@ test('subscribed student completes onboarding, saves choices and replans real co
     await expect(page.locator('#main')).not.toContainText('تعذر الاتصال');
   }
   await page.goto(`${app.url}/platform.html#/learning-settings`);
+  await expect(page.locator('#learning-settings input[name=targetScore]')).toHaveCount(0);
   await page.locator('#learning-settings input[name=hours]').fill('3');
   await page.locator('#learning-settings button[type=submit]').click();
   await expect(page).toHaveURL((url) => url.hash === "#/journey");
