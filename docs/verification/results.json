@@ -1,0 +1,76 @@
+{
+  "date": "2026-11-29",
+  "branch": "codex/ruzmah-complete-platform-20261129",
+  "base": "a5ac3c991a482bb107be7649db4c2bfcd8ac1b4a",
+  "productionDeployment": false,
+  "unitAndIntegration": {
+    "command": "npm run check",
+    "passed": 44,
+    "failed": 0,
+    "log": "server-tests.txt"
+  },
+  "browser": {
+    "command": "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:browser",
+    "passed": 12,
+    "failed": 0,
+    "log": "browser-tests.txt",
+    "mode": "Chromium headless; 1440x1000 and 390x844; CDP touch emulation"
+  },
+  "publicFollowup": {
+    "passed": 2,
+    "failed": 0,
+    "log": "public-followup.txt"
+  },
+  "dependencies": {
+    "command": "npm audit --json",
+    "knownVulnerabilities": 0,
+    "log": "npm-audit.json"
+  },
+  "secretScan": {
+    "command": "node scripts/security-review.mjs",
+    "file": "secret-scan.json",
+    "type": "heuristic patterns on tracked files and all local ref history"
+  },
+  "build": {
+    "command": "npm run build",
+    "status": "passed",
+    "warning": "html2canvas upstream bundled duplicate-case warning; non-fatal"
+  },
+  "externalServices": {
+    "OpenAI": "provider simulated in automated tests; not live verified",
+    "Resend": "provider simulated in automated tests; not live verified",
+    "Stripe": "provider simulated in automated tests; not live verified"
+  },
+  "preview": {
+    "backend": "real Node 24 and isolated SQLite",
+    "port": 3000,
+    "externalUrl": null,
+    "status": "running; shared Cloud Browser tab opened; configured HTTP portal returned no URL"
+  },
+  "unverified": [
+    "actual iOS/Android hardware",
+    "Safari/WebKit",
+    "live Arabic PDF provider extraction quality",
+    "live mail delivery",
+    "external payment sandbox",
+    "production-equivalent restore and hosting",
+    "exhaustive manual check of every possible button and content permutation"
+  ],
+  "head": "0b2db93645975783950b6a31e02b4ad6d8f16188",
+  "pullRequest": 22,
+  "githubActions": {
+    "runNumber": 235,
+    "runId": 46226281139,
+    "status": "success",
+    "unitAndIntegration": {
+      "passed": 44,
+      "failed": 0
+    },
+    "browser": {
+      "passed": 12,
+      "failed": 0,
+      "durationSeconds": 25.3
+    },
+    "dockerBuild": "passed"
+  }
+}

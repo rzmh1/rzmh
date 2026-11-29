@@ -6,6 +6,7 @@ import {
   testVisible,
 } from "./learning-model.mjs";
 import http from "node:http";
+import { studyTools } from "./study-tools.mjs";
 import { readFile, stat, mkdir, readdir, unlink } from "node:fs/promises";
 import { resolve, extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +26,7 @@ import {
   equal,
 } from "./security.mjs";
 import { checkout, handleStripeWebhook, testPayment } from "./payments.mjs";
-import { testAI, tutor } from "./ai.mjs";
+import { testAI, tutor, generateQuestionsFromPdf } from "./ai.mjs";
 import { storageService } from "./storage.mjs";
 import { frame, codeInput, saveCode } from "./custom.mjs";
 import { sendEmail, sendBatchEmails, verificationMessage, resetMessage } from "./email.mjs";
@@ -39,6 +40,7 @@ export function createApp(cfg = config()) {
     storage = storageService(store);
   storage.resume();
   const learning = learningService(store);
+  const handleStudyTools = studyTools(store);
   let lastRateLimitCleanup = 0;
   const cleanupRateLimits = (force = false) => {
     const time = Date.now();
@@ -292,6 +294,7 @@ export function createApp(cfg = config()) {
           fail(403, "رمز حماية الجلسة غير صالح");
       }
       if (path.startsWith("/api/admin/")) admin(user);
+      if (await handleStudyTools({path,method,req,url,user,send})) return;
       if (
         path.startsWith("/api/learning/") ||
         path.startsWith("/api/admin/learning/") ||
@@ -804,9 +807,7 @@ export function createApp(cfg = config()) {
         });
       }
       if (path === "/api/leaks" && method === "POST") {
-        required(user);
-        if (user.role !== "admin" && !store.entitled(user))
-          fail(403, "إرسال الإفادات متاح ضمن اشتراك رُزمة");
+        admin(user);
         rate("leaks:create:" + user.id, 5, 3600000);
         const b = await jsonBody(req, 6000);
         const track = cleanText(b.track, 20),
@@ -1045,7 +1046,7 @@ export function createApp(cfg = config()) {
         return send(
           db
             .prepare(
-              "SELECT id,email,name,role,disabled,created_at FROM users WHERE role='student' AND (email LIKE ? OR name LIKE ?) ORDER BY created_at DESC LIMIT 200",
+              "SELECT id,email,name,role,disabled,created_at FROM users WHERE (email LIKE ? OR name LIKE ?) ORDER BY created_at DESC LIMIT 200",
             )
             .all(search, search)
             .map((u) => ({
@@ -1062,6 +1063,20 @@ export function createApp(cfg = config()) {
                 .all(u.id),
             })),
         );
+      }
+      const managedUser = /^\/api\/admin\/users\/([\w-]+)$/.exec(path);
+      if (managedUser && method === "PATCH") {
+        const b = await jsonBody(req, 2000);
+        rate('admin:accounts:' + user.id, 10, 600000);
+        if (!await passwordVerify(b.password, user.password_hash)) fail(403, 'أكد كلمة مرور حساب الإدارة');
+        if (!["student", "admin"].includes(b.role) || typeof b.disabled !== "boolean") fail(400, 'صلاحيات الحساب غير صالحة');
+        const target = db.prepare('SELECT id,role,disabled FROM users WHERE id=?').get(managedUser[1]);
+        if (!target) fail(404, 'الحساب غير موجود');
+        if (target.id === user.id && (b.disabled || b.role !== 'admin')) fail(409, 'لا يمكنك إيقاف حساب الإدارة الحالي أو سحب صلاحياته');
+        db.prepare('UPDATE users SET role=?,disabled=? WHERE id=?').run(b.role,b.disabled?1:0,target.id);
+        db.prepare('DELETE FROM sessions WHERE user_id=?').run(target.id);
+        store.audit(user.id,'user.permissions',target.id,{role:b.role,disabled:b.disabled});
+        return send({ok:true});
       }
       if (path === "/api/admin/subscriptions" && method === "POST") {
         const b = await jsonBody(req),
@@ -1336,6 +1351,12 @@ export function createApp(cfg = config()) {
         store.saveSetting(name, { ...pub, connection: result }, secrets);
         return send(result);
       }
+      if (path === "/api/admin/ai/generate-questions" && method === "POST") {
+        rate("admin-ai-author:" + user.id, 8, 60 * 60 * 1000);
+        const input = await jsonBody(req, 12 * 1024 * 1024);
+        const result = await generateQuestionsFromPdf(store, user, input);
+        return send(result);
+      }
       if (path === "/api/admin/ai/usage" && method === "GET")
         return send(
           db
@@ -1437,7 +1458,7 @@ export function createApp(cfg = config()) {
       return;
     }
     if (!["GET", "HEAD"].includes(method)) fail(405, "طريقة الطلب غير مسموحة");
-    if (path === "/") { res.writeHead(302, { Location: "/preview/", "Cache-Control": "no-store" }); res.end(); return; }
+
     let requested;
     try {
       requested = decodeURIComponent(path);
@@ -1445,7 +1466,7 @@ export function createApp(cfg = config()) {
       fail(400, "مسار غير صالح");
     }
     if (requested.includes("\0")) fail(400, "مسار غير صالح");
-    let file = resolve(staticRoot, "." + requested);
+    let file = resolve(staticRoot, requested === "/" ? "index.html" : "." + requested);
     if (
       file !== resolve(staticRoot) &&
       !file.startsWith(resolve(staticRoot) + sep)

@@ -2,13 +2,13 @@ import { account } from "./api.js";
 import { escape as e } from "./data.js";
 import { icon, logo } from "./ui.js";
 
-export const studentRoutes = ["dashboard","welcome","choose","journey","learning-settings","bank","tests","quiz","results","mistakes","plan","progress","tutor","leaks","scratch","lesson","subscription"];
+export const studentRoutes = ["notebook","dashboard","welcome","choose","journey","learning-settings","bank","tests","quiz","results","mistakes","plan","progress","tutor","leaks","scratch","lesson","subscription"];
 export const inStudentSpace = (route) => studentRoutes.includes(route) && !!account.user && (account.entitled || account.user.role === "admin");
 
 const groups = [
   ["مساحة التعلّم", [["dashboard","shapes","الرئيسية"],["choose","book","دوراتي"],["sections","layers","المواد والمسارات"]]],
   ["التدريب والاختبارات", [["bank","target","بنك الأسئلة"],["tests","clock","الاختبارات"],["mistakes","error","دفتر الأخطاء"],["leaks","file","التسريبات"]]],
-  ["أدوات الدراسة", [["tutor","spark","المدرّس الذكي"],["scratch","pen","دفتر الملاحظات"],["plan","calendar","خطة المذاكرة"],["progress","chart","إنجازاتي"]]]
+  ["أدوات الدراسة", [["tutor","spark","المدرّس الذكي"],["notebook","book","دفتري وتنزيلاتي"],["plan","calendar","خطة المذاكرة"],["progress","chart","إنجازاتي"]]]
 ];
 const tabs = [["dashboard","shapes","الرئيسية"],["choose","book","دوراتي"],["tutor","spark","المدرّس"],["leaks","file","التسريبات"],["subscription","user","حسابي"]];
 const activeOf = (r) => ({journey:"dashboard",progress:"dashboard",welcome:"dashboard","learning-settings":"dashboard",quiz:"tests",results:"tests",lesson:"choose"})[r] || r;

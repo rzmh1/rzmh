@@ -130,29 +130,52 @@ test("onboarding screens submit independent answers, allow skipping, and choose 
     );
     for (let i = 0; i < 10 && !root.innerHTML.includes("welcome-form"); i++)
       await setImmediate();
+    await events.click({
+      target: {
+        closest: () => ({
+          hasAttribute: (k) => k === "data-welcome-skip-all",
+          dataset: {},
+        }),
+      },
+    });
+    assert.equal(profile.onboardingCompleted, true);
+    assert.equal(profile.onboardingStep, 7);
+    assert.equal(location.hash, "#/journey");
+    profile = {
+      onboardingStep: 0, sectionId: null, foundationStarted: null,
+      foundationCompleted: null, selfLevel: "unknown", targetScore: null,
+      examDate: null, dailyMinutes: null, studyDays: [],
+      aiContextConsent: false, onboardingCompleted: false,
+    };
+    location.hash = "#/welcome";
+    dispose();
+    root.innerHTML = "";
+    dispose = mountLearning("welcome", null, (s) => errors.push(s), () => {});
+    for (let i = 0; i < 10 && !root.innerHTML.includes("welcome-form"); i++)
+      await setImmediate();
     const answers = [
       ["sectionId", "qudrat"],
       ["foundationStarted", "false"],
       ["foundationCompleted", "false"],
       ["selfLevel", "intermediate"],
-      ["targetScore", "95"],
       ["examDate", "2027-01-01"],
       ["hours", "2"],
       ["studyDays", "1"],
     ];
-    for (let i = 0; i < 8; i++) {
-      assert(root.innerHTML.includes(`خطوتك ${i + 1} من ٨`));
+    for (let i = 0; i < 7; i++) {
+      assert(root.innerHTML.includes(`خطوتك ${i + 1} من ٧`));
+      assert(!root.innerHTML.includes("الدرجة التي تطمح"));
       assert.equal((root.innerHTML.match(/<form /g) || []).length, 1);
       form.dataset.key = root.innerHTML.match(/data-key="([^"]+)"/)[1];
       form.values =
-        i === 7
+        i === 6
           ? [
               ["studyDays", "1"],
               ["studyDays", "3"],
               ["studyDays", "5"],
             ]
           : [answers[i]];
-      if (i === 4)
+      if (i === 3)
         await events.click({
           target: {
             closest: () => ({

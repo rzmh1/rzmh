@@ -1,0 +1,26 @@
+
+> ruzmah@3.1.0 test:browser
+> playwright test
+
+
+Running 12 tests using 1 worker
+
+(node:9762) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/browser/app.spec.mjs:59:3 › public RTL pages render without missing resources at 1440px (2.9s)
+  ✓   2 tests/browser/app.spec.mjs:59:3 › public RTL pages render without missing resources at 390px (1.8s)
+  ✓   3 tests/browser/app.spec.mjs:92:1 › registration, session persistence, login/logout and unpaid subscription gate (1.4s)
+  ✓   4 tests/browser/app.spec.mjs:116:1 › owner dashboard loads every tab and the local CodeMirror editor (4.5s)
+  ✓   5 tests/browser/app.spec.mjs:145:1 › subscribed student completes onboarding, saves choices and replans real content (2.7s)
+  ✓   6 tests/browser/app.spec.mjs:201:1 › subscribed student resumes the same quiz question after a full page reload (1.2s)
+  ✓   7 tests/browser/app.spec.mjs:220:2 › smart pen, five tools, real crop, server notebook and tutor handoff (mouse) (2.8s)
+  ✓   8 tests/browser/app.spec.mjs:220:2 › smart pen, five tools, real crop, server notebook and tutor handoff (touch) (2.5s)
+  ✓   9 tests/browser/app.spec.mjs:258:1 › admin PDF upload reaches real backend, retains draft for review and imports only individually approved questions (1.2s)
+  ✓  10 tests/browser/app.spec.mjs:284:1 › admin schedules a real daily test; student completes it and sees retained result (2.2s)
+  ✓  11 tests/browser/app.spec.mjs:298:1 › all student and admin workspaces fit a mobile viewport and load real data (9.7s)
+  ✓  12 tests/browser/app.spec.mjs:316:1 › authorized lesson PDF downloads, saves on device, opens offline and clears on logout (1.9s)
+
+  12 passed (25.3s)
+
+
+GitHub Actions PR run #235: 12 passed, 0 failed.

@@ -1,0 +1,450 @@
+[
+  {
+    "ref": "origin/codex/ruzmah-admin-ai-redesign",
+    "sha": "a5ac3c991a482bb107be7649db4c2bfcd8ac1b4a",
+    "date": "2026-11-29 05:16:39 +0300",
+    "subject": "Reset the onboarding test root before remounting after skip",
+    "uniqueCommitsFromMain": 25,
+    "changedFilesFromMergeBase": [
+      "dist/admin-live.js",
+      "dist/admin.js",
+      "dist/learning.js",
+      "dist/platform-v3.css",
+      "server/ai.mjs",
+      "server/index.mjs",
+      "tests/browser/app.spec.mjs",
+      "tests/learning-frontend.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/main",
+    "sha": "ba5d468be61a554a21192edd40e1604b8aa04363",
+    "date": "2026-11-24 07:57:02 +0300",
+    "subject": "Support local preview media and fonts; retain connected platform browser checks",
+    "uniqueCommitsFromMain": 0,
+    "changedFilesFromMergeBase": []
+  },
+  {
+    "ref": "origin/codex/ruzmah-independent-accounts",
+    "sha": "efa86e252bfcb300dddf02e0960227264c2a6b2a",
+    "date": "2026-11-24 04:00:10 +0000",
+    "subject": "Save active study time before ending an account session",
+    "uniqueCommitsFromMain": 2,
+    "changedFilesFromMergeBase": [
+      "README.md",
+      "dist/accounts.js",
+      "dist/admin-live.js",
+      "dist/api.js",
+      "dist/app.js",
+      "dist/course-policy.js",
+      "dist/data.js",
+      "dist/drawing.js",
+      "dist/learning-public.js",
+      "dist/learning.js",
+      "dist/lesson-study.js",
+      "dist/live-pages.js",
+      "dist/pages.js",
+      "dist/store-catalog.js",
+      "dist/storefront.js",
+      "dist/student-shell.js",
+      "dist/styles.css",
+      "dist/ui.js",
+      "server/account-sessions.mjs",
+      "server/index.mjs",
+      "tests/account-sessions.test.mjs",
+      "tests/browser/app.spec.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-production-ui-polish",
+    "sha": "34a85e14909f9291ac60c74b6bba497d70035e43",
+    "date": "2026-11-23 09:36:07 +0300",
+    "subject": "Polish production redesign and floating lesson tools UI",
+    "uniqueCommitsFromMain": 1,
+    "changedFilesFromMergeBase": [
+      "dist/redesign.css"
+    ]
+  },
+  {
+    "ref": "origin/redesign/full-paper-preview-v1",
+    "sha": "1c51ee40a88eb853ff931529749cdea6ac1a1abc",
+    "date": "2026-11-23 07:56:48 +0300",
+    "subject": "Keep student mobile navigation visible across learning screens",
+    "uniqueCommitsFromMain": 6,
+    "changedFilesFromMergeBase": [
+      "docs/REDESIGN_PREVIEW_V3.md",
+      "docs/ruzmah-redesign-preview.html"
+    ]
+  },
+  {
+    "ref": "origin/codex/pdf-to-lesson-practice",
+    "sha": "52531df505081a8add1e6f198de44a21eba8af14",
+    "date": "2026-11-23 05:59:39 +0300",
+    "subject": "Test validation for PDF-generated lesson practice",
+    "uniqueCommitsFromMain": 4,
+    "changedFilesFromMergeBase": [
+      "dist/admin-live.js",
+      "server/ai.mjs",
+      "server/index.mjs",
+      "tests/ai-practice.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/student-dashboard-shortcuts",
+    "sha": "f4e8b8df0f690185fb5a714648a61ec1f8367132",
+    "date": "2026-11-23 05:25:15 +0300",
+    "subject": "Correct dashboard shortcut regression selector",
+    "uniqueCommitsFromMain": 5,
+    "changedFilesFromMergeBase": [
+      "dist/learning.css",
+      "dist/learning.js",
+      "tests/browser/app.spec.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/quiz-question-resume",
+    "sha": "22ba9e2fa429447fea68633672bf0f578720fe10",
+    "date": "2026-11-23 05:17:17 +0300",
+    "subject": "Add quiz question resume browser regression test",
+    "uniqueCommitsFromMain": 2,
+    "changedFilesFromMergeBase": [
+      "dist/app.js",
+      "tests/browser/app.spec.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-full-redesign",
+    "sha": "9f3c80dfc11f179ef823de866aea00f61afb2f00",
+    "date": "2026-11-22 19:30:32 +0300",
+    "subject": "Preserve latest V3 interface with the redesigned learning flow",
+    "uniqueCommitsFromMain": 0,
+    "changedFilesFromMergeBase": []
+  },
+  {
+    "ref": "origin/codex/ruzmah-settings-wizard",
+    "sha": "5df2c94cfe9beb0b3525d7b27f2e9964335b502a",
+    "date": "2026-11-22 08:08:47 +0300",
+    "subject": "Replace long learning settings form with step-by-step plan wizard",
+    "uniqueCommitsFromMain": 1,
+    "changedFilesFromMergeBase": [
+      "dist/learning.js"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-rebuild-v3",
+    "sha": "35d32d3e885b056ba540dc1463a9e6bd5953cab3",
+    "date": "2026-11-22 07:58:28 +0300",
+    "subject": "Require concise tutor replies with worked math steps on teacher board",
+    "uniqueCommitsFromMain": 14,
+    "changedFilesFromMergeBase": [
+      "dist/admin.js",
+      "dist/app.js",
+      "dist/drawing.js",
+      "dist/index.html",
+      "dist/platform-v3.css",
+      "dist/storefront.js",
+      "dist/student-shell.js",
+      "server/database.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-visual-redesign-v2",
+    "sha": "eb3fc7d30ed4fc9191d17c6373205eebd4c0cfaa",
+    "date": "2026-11-22 07:33:32 +0300",
+    "subject": "Implement cohesive Ruzmah visual redesign v2",
+    "uniqueCommitsFromMain": 1,
+    "changedFilesFromMergeBase": [
+      "dist/redesign.css"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-seo-admin-settings",
+    "sha": "d8a3c4541e35e17902ee88e0f9028c7d8e52cff1",
+    "date": "2026-11-22 06:54:10 +0300",
+    "subject": "Apply admin-managed SEO metadata on app routes",
+    "uniqueCommitsFromMain": 4,
+    "changedFilesFromMergeBase": [
+      "dist/admin.js",
+      "dist/app.js",
+      "dist/index.html"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-chat-flow-floating-tools",
+    "sha": "1277038ef82d97f56d688af5f06a8400089c075e",
+    "date": "2026-11-22 06:04:00 +0300",
+    "subject": "Keep custom study hours within the server's supported 12-hour maximum",
+    "uniqueCommitsFromMain": 27,
+    "changedFilesFromMergeBase": [
+      "dist/app.js",
+      "dist/drawing.js",
+      "dist/learning.css",
+      "dist/learning.js",
+      "dist/live-pages.js",
+      "dist/storefront.js",
+      "dist/student-app.css",
+      "tests/browser/app.spec.mjs",
+      "tests/frontend.test.mjs",
+      "tests/learning-frontend.test.mjs",
+      "tests/storefront.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-community-finish-20261121",
+    "sha": "bd40eb39c76f68fd0715386f95b550157553831a",
+    "date": "2026-11-21 07:20:20 +0300",
+    "subject": "docs(testing): record 45 passing tests and successful CI verification",
+    "uniqueCommitsFromMain": 70,
+    "changedFilesFromMergeBase": [
+      "dist/admin-live.js",
+      "dist/admin.js",
+      "dist/app.js",
+      "dist/community.js",
+      "dist/learning.css",
+      "dist/live-pages.js",
+      "dist/student-shell.js",
+      "dist/ui.js",
+      "docs/AI-TUTOR-IMAGES.md",
+      "docs/REDESIGN_AUDIT.md",
+      "docs/REDESIGN_IMPLEMENTATION.md",
+      "server/ai-library.mjs",
+      "server/ai.mjs",
+      "server/database.mjs",
+      "server/index.mjs",
+      "server/storage.mjs",
+      "server/support.mjs",
+      "tests/ai-library.test.mjs",
+      "tests/frontend.test.mjs",
+      "tests/platform.test.mjs",
+      "tests/support.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-preserve-pdf-tutor-20261121",
+    "sha": "c8269b671962d01d412b4b11dd020563a2505025",
+    "date": "2026-11-21 05:40:35 +0300",
+    "subject": "Update tutor attachment UI assertion for PDF support",
+    "uniqueCommitsFromMain": 8,
+    "changedFilesFromMergeBase": [
+      "dist/live-pages.js",
+      "server/ai.mjs",
+      "server/database.mjs",
+      "tests/frontend.test.mjs",
+      "tests/platform.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-final-tutor-board-20261121",
+    "sha": "fe0e663c0c1e8f6c886baa91f1c2d068b6750211",
+    "date": "2026-11-21 05:35:33 +0300",
+    "subject": "Clarify drawing behavior for PDF attachments",
+    "uniqueCommitsFromMain": 36,
+    "changedFilesFromMergeBase": [
+      "dist/admin-live.js",
+      "dist/admin.js",
+      "dist/learning.js",
+      "dist/live-pages.js",
+      "dist/styles.css",
+      "server/ai.mjs",
+      "server/custom.mjs",
+      "server/database.mjs",
+      "server/learning-validation.mjs",
+      "server/learning.mjs",
+      "tests/frontend.test.mjs",
+      "tests/learning-frontend.test.mjs",
+      "tests/platform.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-learning-flow-drawing-20261121",
+    "sha": "fe0e663c0c1e8f6c886baa91f1c2d068b6750211",
+    "date": "2026-11-21 05:35:33 +0300",
+    "subject": "Clarify drawing behavior for PDF attachments",
+    "uniqueCommitsFromMain": 36,
+    "changedFilesFromMergeBase": [
+      "dist/admin-live.js",
+      "dist/admin.js",
+      "dist/learning.js",
+      "dist/live-pages.js",
+      "dist/styles.css",
+      "server/ai.mjs",
+      "server/custom.mjs",
+      "server/database.mjs",
+      "server/learning-validation.mjs",
+      "server/learning.mjs",
+      "tests/frontend.test.mjs",
+      "tests/learning-frontend.test.mjs",
+      "tests/platform.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-password-min-8-20261121",
+    "sha": "e74c4f5ac92334c611e7d46cdb3ff52b180e9e17",
+    "date": "2026-11-21 04:01:23 +0300",
+    "subject": "Set minimum account password length to eight characters",
+    "uniqueCommitsFromMain": 4,
+    "changedFilesFromMergeBase": [
+      "dist/live-pages.js",
+      "server/security.mjs",
+      "tests/frontend.test.mjs",
+      "tests/platform.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-ai-source-context-20261121",
+    "sha": "22a748d281bd1445a453cb6a7cd20a50901ea02a",
+    "date": "2026-11-21 03:45:38 +0300",
+    "subject": "Correct visibility filter order in tutor source context",
+    "uniqueCommitsFromMain": 5,
+    "changedFilesFromMergeBase": [
+      "server/ai.mjs",
+      "server/database.mjs",
+      "server/index.mjs",
+      "tests/platform.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-admin-login-2026-11-21",
+    "sha": "7c26b804c2aa501f3a9df9bc2997de6b8f0041c4",
+    "date": "2026-11-21 03:38:06 +0300",
+    "subject": "Use dedicated owner authentication in integration tests",
+    "uniqueCommitsFromMain": 17,
+    "changedFilesFromMergeBase": [
+      "dist/app.js",
+      "dist/live-pages.js",
+      "server/config.mjs",
+      "server/database.mjs",
+      "server/index.mjs",
+      "server/security.mjs",
+      "tests/browser/app.spec.mjs",
+      "tests/frontend.test.mjs",
+      "tests/learning-platform.test.mjs",
+      "tests/platform.test.mjs",
+      "tests/storefront-access.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/codex/ruzmah-polish-20261121",
+    "sha": "bfd08546533d25921fe7aec726bfa267983f05c2",
+    "date": "2026-11-21 03:33:52 +0300",
+    "subject": "Polish Ruzmah security and owner sign-in",
+    "uniqueCommitsFromMain": 9,
+    "changedFilesFromMergeBase": [
+      "dist/course-policy.js",
+      "dist/live-pages.js",
+      "dist/redesign.css",
+      "server/config.mjs",
+      "server/database.mjs",
+      "server/index.mjs",
+      "server/security.mjs",
+      "tests/frontend.test.mjs",
+      "tests/platform.test.mjs"
+    ]
+  },
+  {
+    "ref": "origin/fix/production-readiness-node24",
+    "sha": "b851ec3668d6c62d09908154ca672d31b1c67391",
+    "date": "2026-11-19 02:32:03 +0000",
+    "subject": "Document successful GitHub branch delivery",
+    "uniqueCommitsFromMain": 2,
+    "changedFilesFromMergeBase": [
+      ".dockerignore",
+      ".env.example",
+      ".github/workflows/ci.yml",
+      ".gitignore",
+      "Dockerfile",
+      "README.md",
+      "build.mjs",
+      "check.mjs",
+      "client/design-review.mjs",
+      "client/editor.mjs",
+      "config.mjs",
+      "dist/admin-live.js",
+      "dist/admin.js",
+      "dist/api.js",
+      "dist/app.js",
+      "dist/assets/arabic-bold.ttf",
+      "dist/assets/arabic-regular.ttf",
+      "dist/assets/editor.bundle.js",
+      "dist/assets/favicon.svg",
+      "dist/course-policy.js",
+      "dist/data.js",
+      "dist/drawing.js",
+      "dist/index.html",
+      "dist/learning-admin.js",
+      "dist/learning-public.js",
+      "dist/learning.css",
+      "dist/learning.js",
+      "dist/lesson-study.js",
+      "dist/live-pages.js",
+      "dist/model.js",
+      "dist/pages.js",
+      "dist/store-admin.js",
+      "dist/store-catalog.js",
+      "dist/store-config.js",
+      "dist/storefront-final.css",
+      "dist/storefront.css",
+      "dist/storefront.js",
+      "dist/student-app.css",
+      "dist/student-shell.js",
+      "dist/styles.css",
+      "dist/theme.js",
+      "dist/ui.js",
+      "docs/CHANGED-FILES-3.txt",
+      "docs/DEPLOYMENT.md",
+      "docs/FILE-INVENTORY.md",
+      "docs/IMPLEMENTATION-REPORT.md",
+      "docs/INTEGRATIONS.md",
+      "docs/INTERFACE-REVIEW.md",
+      "docs/LEARNING-ADMIN-GUIDE.md",
+      "docs/LEARNING-PLATFORM-REPORT.md",
+      "docs/NORTHFLANK.md",
+      "docs/PRODUCTION-READINESS.md",
+      "docs/README-v1.md",
+      "docs/REDESIGN.md",
+      "docs/STOREFRONT-FINAL-CHANGES.txt",
+      "docs/STOREFRONT-FINAL-TESTS.txt",
+      "docs/STOREFRONT-FINAL.md",
+      "docs/TEST-RESULTS-3.txt",
+      "docs/UPGRADE-3.md",
+      "docs/ruzmah-storefront-final-preview.html",
+      "package-lock.json",
+      "package.json",
+      "playwright.config.mjs",
+      "scripts/backup.mjs",
+      "scripts/build.mjs",
+      "scripts/check.mjs",
+      "scripts/export-design-review.mjs",
+      "scripts/export-preview.mjs",
+      "scripts/serve.mjs",
+      "scripts/setup-admin.mjs",
+      "scripts/setup.mjs",
+      "serve.mjs",
+      "server/ai.mjs",
+      "server/config.mjs",
+      "server/custom.mjs",
+      "server/database.mjs",
+      "server/index.mjs",
+      "server/learning-migrations.mjs",
+      "server/learning-model.mjs",
+      "server/learning-validation.mjs",
+      "server/learning.mjs",
+      "server/payments.mjs",
+      "server/scheduler.mjs",
+      "server/security.mjs",
+      "server/storage.mjs",
+      "server/store-validation.mjs",
+      "tests/browser/app.spec.mjs",
+      "tests/deployment.test.mjs",
+      "tests/frontend.test.mjs",
+      "tests/learning-frontend.test.mjs",
+      "tests/learning-platform.test.mjs",
+      "tests/media.test.mjs",
+      "tests/platform.test.mjs",
+      "tests/scheduler.test.mjs",
+      "tests/storefront-access.test.mjs",
+      "tests/storefront-final.test.mjs",
+      "tests/storefront.test.mjs"
+    ]
+  }
+]

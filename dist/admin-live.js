@@ -1,5 +1,6 @@
+import { dailyAdminMarkup, dailyAdminClick } from "./daily-admin.js";
 import { api, account } from "./api.js";
-import { db, escape as e, money, reloadContent } from "./data.js";
+import { db, escape as e, money, reloadContent, saveDb } from "./data.js";
 import { icon, notice, empty } from "./ui.js";
 const field = (name, title, value = "", type = "text", extra = "") =>
   `<div class="field"><label for="a-${name}">${title}</label><input id="a-${name}" name="${name}" type="${type}" value="${e(value ?? "")}" ${extra}></div>`;
@@ -12,17 +13,84 @@ const table = (heads, rows) =>
 const date = (value) => (value ? new Date(value).toLocaleString("ar-SA") : "—");
 export function mountAdminLive(tab, toast, render) {
   let disposed = false,
+    generatedDraft = [],
     timer,
     editors = {},
     draft = { scope: "home", html: "", css: "", js: "", height: 400 },
     previewTimer,
     liveSeq = 0,
-    activeLanguage = "html";
+    activeLanguage = "html",
+    aiDraftMeta = null;
+  const aiDraftStorageKey = "ruzmah-admin-ai-draft:" + (account.user?.id || "owner");
   const target = document.querySelector("#live-admin-root");
   if (!target) return () => {};
   const error = (err) => {
     if (!disposed) toast(err.message);
   };
+  function persistAiDraft() {
+    if (!aiDraftMeta) return;
+    const form = document.querySelector("#ai-studio-form");
+    const cards = [...document.querySelectorAll("[data-ai-question]")];
+    const questions = cards.length ? cards.map((card) => ({
+      text: card.querySelector('[name="question"]')?.value || "",
+      options: [0,1,2,3].map((i) => card.querySelector('[name="option'+i+'"]')?.value || ""),
+      correct: Number(card.querySelector('[name="correct"]')?.value || 0),
+      explanation: card.querySelector('[name="explanation"]')?.value || "",
+      difficulty: card.querySelector('[name="difficulty"]')?.value || "متوسط",
+      skill: card.querySelector('[name="skill"]')?.value || "",
+      approved: !!card.querySelector('[name="approved"]')?.checked
+    })) : aiDraftMeta.questions;
+    aiDraftMeta = {
+      ...aiDraftMeta,
+      questions,
+      sectionId: form?.elements.sectionId?.value || aiDraftMeta.sectionId,
+      subject: form?.elements.subject?.value || aiDraftMeta.subject,
+      lessonTitle: form?.elements.lessonTitle?.value || aiDraftMeta.lessonTitle,
+      count: Number(form?.elements.count?.value || aiDraftMeta.count || questions.length),
+      createTest: form ? !!form.elements.createTest?.checked : aiDraftMeta.createTest
+    };
+    try { sessionStorage.setItem(aiDraftStorageKey, JSON.stringify(aiDraftMeta)); } catch {}
+  }
+  function renderAiDraft(payload) {
+    aiDraftMeta = payload;
+    generatedDraft = payload.questions || [];
+    const review = document.querySelector("#ai-studio-review");
+    if (!review) return;
+    review.innerHTML = `
+      <div class="ai-review-heading"><div><span class="eyebrow">مسودة محفوظة في هذه الجلسة</span><h2>راجع الأسئلة قبل إضافتها</h2><p>${generatedDraft.length} سؤالًا · ${e(payload.model || "")}</p></div><span class="badge badge-purple">تحتاج اعتمادك</span></div>
+      ${payload.sourceSummary ? '<div class="ai-source-summary"><b>ملخص ما فهمه من الدرس</b><p>'+e(payload.sourceSummary)+'</p></div>' : ""}
+      ${(payload.warnings||[]).map(w=>'<div class="notice">'+e(w)+'</div>').join("")}
+      ${generatedDraft.map((q,i)=>`
+        <article class="panel ai-question-card" data-ai-question="${i}">
+          <div class="admin-bar"><h3>السؤال ${i+1}</h3><label class="checkbox"><input type="checkbox" name="approved" ${q.approved ? "checked" : ""}>اعتماد هذا السؤال</label><span class="badge">${e(q.difficulty)}</span></div>
+          <div class="field"><label>نص السؤال</label><textarea name="question" rows="3">${e(q.text)}</textarea></div>
+          <div class="form-grid ai-options-grid">${q.options.map((o,j)=>'<div class="field"><label>الخيار '+["أ","ب","ج","د"][j]+'</label><input name="option'+j+'" value="'+e(o)+'"></div>').join("")}</div>
+          <div class="form-grid"><div class="field"><label>الإجابة الصحيحة</label><select name="correct">${q.options.map((o,j)=>'<option value="'+j+'" '+(j===q.correct?'selected':'')+'>'+["أ","ب","ج","د"][j]+'</option>').join("")}</select></div><div class="field"><label>مستوى السؤال</label><select name="difficulty">${["تأسيس","متوسط","متقدم"].map(x=>'<option '+(x===q.difficulty?'selected':'')+'>'+x+'</option>').join("")}</select></div></div>
+          <div class="field"><label>شرح الإجابة</label><textarea name="explanation" rows="3">${e(q.explanation)}</textarea></div>
+          <div class="field"><label>المهارة المستهدفة</label><input name="skill" value="${e(q.skill || payload.subject || "")}" disabled></div>
+        </article>`).join("")}
+      <div class="ai-review-actions"><button type="button" class="btn btn-primary" data-ai-save-draft>${icon("check")} حفظ الأسئلة المحددة بعد مراجعتها</button><button type="button" class="btn btn-outline" data-ai-discard>حذف المسودة</button></div>`;
+    const status = document.querySelector("#ai-studio-status");
+    if (status) status.textContent = "المسودة محفوظة في جلسة المتصفح. يمكنك الرجوع إليها بعد تحديث الصفحة ومتابعة المراجعة.";
+  }
+  function restoreAiDraft() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(aiDraftStorageKey) || "null");
+      const form = document.querySelector("#ai-studio-form");
+      if (!saved?.questions?.length || !form) return;
+      const section = form.elements.sectionId;
+      section.value = saved.sectionId || section.value;
+      const subjects = [...new Set((db.tracks || []).filter(t => t.sectionId === section.value).map(t => t.subject).filter(Boolean))];
+      form.elements.subject.innerHTML = subjects.map(v => '<option value="'+e(v)+'">'+e(v)+'</option>').join("");
+      form.elements.subject.value = subjects.includes(saved.subject) ? saved.subject : (subjects[0] || "");
+      form.elements.lessonTitle.value = saved.lessonTitle || "";
+      form.elements.count.value = saved.count || saved.questions.length;
+      form.elements.createTest.checked = saved.createTest !== false;
+      const label = document.querySelector("#ai-pdf-name");
+      if (label) label.textContent = "مسودة مستعادة من " + (saved.fileName || "ملف PDF") + " — لا تحتاج لإعادة رفع الملف";
+      renderAiDraft(saved);
+    } catch {}
+  }
   async function load() {
     try {
       if (tab === "overview") {
@@ -44,7 +112,7 @@ export function mountAdminLive(tab, toast, render) {
           )
           .join(
             "",
-          )}</div><h3 class="spaced">آخر عمليات الدفع</h3>${payments(s.payments)}`;
+          )}</div><h3 class="spaced">آخر عمليات الدفع</h3>${payments(s.payments)}<div class="admin-quick-actions spaced"><div><span class="eyebrow">اختصارات الإدارة</span><h3>أنجز أهم المهام من هنا</h3><p class="muted">بدل التنقل بين الأقسام للعثور على الإجراء المناسب.</p></div><div class="admin-quick-grid"><button class="btn btn-primary" data-admin-tab="content-studio">إنشاء أسئلة من PDF</button><button class="btn btn-outline" data-admin-tab="courses">إضافة دورة أو درس</button><button class="btn btn-outline" data-admin-tab="questions">إدارة بنك الأسئلة</button><button class="btn btn-outline" data-admin-tab="tests">إنشاء اختبار</button><button class="btn btn-outline" data-admin-tab="uploads">رفع فيديو أو ملف</button><button class="btn btn-outline" data-admin-tab="students">إدارة الطلاب</button></div></div>`;
       }
       if (tab === "students") {
         const users = await api(
@@ -60,7 +128,7 @@ export function mountAdminLive(tab, toast, render) {
           users
             .map(
               (u) =>
-                `<details class="user-detail"><summary><div><b>${e(u.name)}</b><small>${e(u.email)}</small></div><span>${u.subscriptions.some((s) => s.status === "active" && s.end_at > new Date().toISOString()) ? "اشتراك نشط" : "بدون اشتراك نشط"}</span>${icon("down")}</summary><div class="user-detail-content"><h3>الاشتراكات</h3><button class="btn btn-light btn-sm" data-student-progress="${u.id}">عرض خطة الطالب وتقدمه</button>${table(
+                `<details class="user-detail"><summary><div><b>${e(u.name)}</b><small>${e(u.email)}</small></div><span>${u.subscriptions.some((s) => s.status === "active" && s.end_at > new Date().toISOString()) ? "اشتراك نشط" : "بدون اشتراك نشط"}</span>${icon("down")}</summary><div class="user-detail-content"><form class="manage-account form-grid" data-user="${e(u.id)}"><div class="field"><label>صلاحية الحساب</label><select name="role"><option value="student" ${u.role==='student'?'selected':''}>طالب</option><option value="admin" ${u.role==='admin'?'selected':''}>مدير</option></select></div><label class="checkbox"><input name="disabled" type="checkbox" ${u.disabled?'checked':''}>تعطيل الحساب</label><div class="field"><label>كلمة مرور الإدارة لتأكيد التغيير</label><input name="password" type="password" autocomplete="current-password" required></div><button class="btn btn-outline" type="submit">حفظ صلاحيات الحساب</button></form><h3>الاشتراكات</h3><button class="btn btn-light btn-sm" data-student-progress="${u.id}">عرض خطة الطالب وتقدمه</button>${table(
                   ["الباقة", "البداية", "النهاية", "الحالة", ""],
                   u.subscriptions.map(
                     (s) =>
@@ -82,6 +150,7 @@ export function mountAdminLive(tab, toast, render) {
       }
       if (tab === "leaks") {
         const reports = await api("/api/admin/leaks");
+        const dailyMarkup = await dailyAdminMarkup();
         if (disposed) return;
         const labels = {
           pending: "بانتظار المراجعة",
@@ -91,7 +160,7 @@ export function mountAdminLive(tab, toast, render) {
           hidden: "مخفي",
         };
         target.innerHTML =
-          "<h2>مراجعة إفادات الطلاب</h2>" +
+          dailyMarkup + "<h2>الأرشيف السابق للإفادات</h2>" +
           notice("لا تُنشر الإفادة إلا بعد مراجعة الحقوق والخصوصية وصياغة عنوان ووصف عام منقّح. لا تعتمد نصًا حرفيًا أو صورة لسؤال سري.") +
           (reports.length
             ? reports.map((r) => `<article class="panel spaced" data-leak-card="${e(r.id)}"><div class="admin-bar"><div><h3>${e(r.topic)}</h3><small>${e(r.submitter || "حساب محذوف")} · ${date(r.created_at)} · ${e(r.track)} / ${e(r.subject)}</small></div><span class="badge ${r.status === "approved" ? "badge-purple" : ""}">${e(labels[r.status] || r.status)}</span></div><p>${e(r.description)}</p><div class="smalltext">تاريخ التجربة: ${e(r.exam_date || "غير محدد")} · بلاغات: ${r.report_count}</div><div class="form-grid spaced"><div class="field"><label>العنوان العام بعد إزالة أي بيانات شخصية</label><input data-leak-topic value="${e(r.public_topic || r.topic)}" maxlength="100"></div><div class="field"><label>الوصف العام المنقّح قبل النشر</label><textarea data-leak-description maxlength="1200">${e(r.public_description || r.description)}</textarea></div><div class="field"><label>ملاحظة داخلية (اختياري)</label><input data-leak-note value="${e(r.review_note || "")}" maxlength="500"></div></div><div class="table-actions"><button class="btn btn-primary btn-sm" data-leak-review="${e(r.id)}" data-status="approved" ${r.rights_confirmed ? "" : "disabled"}>اعتماد ونشر</button><button class="btn btn-outline btn-sm" data-leak-review="${e(r.id)}" data-status="needs_changes">طلب تعديل</button><button class="btn btn-outline btn-sm danger" data-leak-review="${e(r.id)}" data-status="rejected">رفض</button><button class="btn btn-ghost btn-sm" data-leak-review="${e(r.id)}" data-status="hidden">إخفاء</button></div>${r.rights_confirmed ? "" : '<p class="danger smalltext">لم يؤكد المرسل شروط الحقوق؛ لا يمكن اعتماد المشاركة.</p>'}</article>`).join("")
@@ -132,6 +201,38 @@ export function mountAdminLive(tab, toast, render) {
           const item = policies[key] || { title: label, content: "", published: false };
           return `<form id="policy-form" data-policy-key="${key}" class="panel policy-admin-card"><h3>${label}</h3><div class="field"><label>عنوان الصفحة</label><input name="title" maxlength="100" required value="${e(item.title)}"></div><div class="field"><label>نص السياسة</label><textarea name="content" rows="12" maxlength="12000" required placeholder="اكتب السياسة هنا...">${e(item.content)}</textarea></div>${check("published", "نشر هذه السياسة للزوار", item.published)}<button class="btn btn-primary" type="submit">حفظ ${label}</button></form>`;
         }).join("")}</div>`;
+      }
+      if (tab === "content-studio") {
+        const sectionOptions = db.sections.map((s) => [s.id, s.title]);
+        const firstSection = sectionOptions[0]?.[0] || "";
+        const subjectOptions = [...new Set((db.tracks || []).filter((t) => t.sectionId === firstSection).map((t) => t.subject).filter(Boolean))];
+        target.innerHTML = `
+          <div class="ai-studio-head">
+            <div><span class="eyebrow">استوديو رُزمة الذكي</span><h2>حوّل الدرس إلى بنك أسئلة</h2>
+              <p>ارفع ملف الدرس مرة واحدة. يستخرج الذكاء الاصطناعي المفاهيم ويقترح أسئلة أصلية مع أربعة خيارات وإجابة وشرح، ثم تراجعها قبل إضافتها.</p></div>
+            <span class="ai-studio-icon">${icon("spark")}</span>
+          </div>
+          ${notice("الملف يُرسل إلى OpenAI لمعالجته ثم يُحذف من مساحة ملفات المزود بعد التوليد. لا يُنشر أي سؤال تلقائيًا. راجع دقة كل إجابة وحقوق استخدام المصدر قبل الحفظ.", "lock")}
+          <form id="ai-studio-form" class="panel ai-studio-form">
+            <div class="form-grid">
+              ${select("sectionId","الاختبار / القسم",sectionOptions,firstSection)}
+              ${select("subject","المادة",subjectOptions.map(x=>[x,x]),subjectOptions[0]||"")}
+              ${field("lessonTitle","عنوان الدرس","", "text", 'maxlength="180" placeholder="مثال: النسب والتناسب"')}
+              ${field("count","عدد الأسئلة المطلوبة",10,"number",'min="1" max="30" required')}
+            </div>
+            ${check("createTest", "إنشاء اختبار مسودة تلقائيًا من هذه الأسئلة بعد اعتمادها", true)}
+            <label class="ai-pdf-drop" for="ai-pdf-file">
+              <span class="ai-pdf-icon">${icon("file-text")}</span>
+              <strong>اختر ملف الدرس PDF</strong>
+              <span>حتى ٨ ميجابايت · ملف واحد في كل مرة</span>
+              <input id="ai-pdf-file" name="file" type="file" accept="application/pdf,.pdf" required>
+              <small id="ai-pdf-name">لم يتم اختيار ملف بعد</small>
+            </label>
+            <div class="modal-actions"><button class="btn btn-primary" type="submit" id="ai-generate-btn">${icon("spark")} أنشئ الأسئلة بالذكاء الاصطناعي</button></div>
+            <p class="muted" id="ai-studio-status" role="status" aria-live="polite">تأكد من ضبط اتصال OpenAI في تبويب المدرس الذكي.</p>
+          </form>
+          <section id="ai-studio-review" class="ai-studio-review" aria-live="polite"></section>`;
+        restoreAiDraft();
       }
       if (tab === "ai" || tab === "payment") {
         const s = await api("/api/admin/settings/" + tab);
@@ -338,6 +439,7 @@ export function mountAdminLive(tab, toast, render) {
         }
         return;
       }
+      if (await dailyAdminClick(b,toast,load)) return;
       if (d.leakReview) {
         const card = b.closest("[data-leak-card]");
         if (!card) return;
@@ -407,6 +509,68 @@ export function mountAdminLive(tab, toast, render) {
         });
         await load();
         toast("تم إيقاف الاشتراك");
+      }
+      if (d.aiDiscard !== undefined) {
+        generatedDraft = []; aiDraftMeta = null; try { sessionStorage.removeItem(aiDraftStorageKey); } catch {}
+        const review = document.querySelector("#ai-studio-review");
+        if (review) review.innerHTML = "";
+        toast("تم حذف مسودة الأسئلة.");
+        return;
+      }
+      if (d.aiSaveDraft !== undefined) {
+        const cards = [...document.querySelectorAll("[data-ai-question]")].filter(card=>card.querySelector("[name=approved]")?.checked);
+        if (!cards.length) throw Error("حدد الأسئلة التي تعتمدها أولًا.");
+        const sectionId = document.querySelector("#ai-studio-form [name=sectionId]")?.value;
+        const subject = document.querySelector("#ai-studio-form [name=subject]")?.value;
+        if (!db.sections.some((s) => s.id === sectionId) || !subject)
+          throw Error("حدد القسم والمادة أولًا.");
+        const created = cards.map((card) => {
+          const options = [0,1,2,3].map((i) => card.querySelector('[name="option'+i+'"]')?.value.trim() || "");
+          const correct = Number(card.querySelector('[name="correct"]')?.value);
+          const text = card.querySelector('[name="question"]')?.value.trim() || "";
+          const explanation = card.querySelector('[name="explanation"]')?.value.trim() || "";
+          if (text.length < 8 || options.some((x) => !x) || !explanation || !Number.isInteger(correct) || correct < 0 || correct > 3)
+            throw Error("أكمل نص السؤال والاختيارات الأربعة والإجابة والشرح قبل الحفظ.");
+          return { id: crypto.randomUUID(), sectionId, subject, text, options, correct, explanation,
+            difficulty: card.querySelector('[name="difficulty"]')?.value || "متوسط",
+            trackId: (db.tracks || []).find((t) => t.sectionId === sectionId && t.subject === subject)?.id };
+        });
+        const previous = db.questions;
+        const previousTests = db.tests || [];
+        db.questions = [...db.questions, ...created];
+        const createTest = document.querySelector("#ai-studio-form [name=createTest]")?.checked;
+        let createdTest = false;
+        if (createTest) {
+          const track = (db.tracks || []).find((t) => t.sectionId === sectionId && t.subject === subject);
+          db.tests = [...previousTests, {
+            id: crypto.randomUUID(),
+            title: "اختبار الدرس: " + (document.querySelector("#ai-studio-form [name=lessonTitle]")?.value.trim() || subject),
+            duration: Math.max(180, created.length * 90),
+            points: 1,
+            questionIds: created.map((q) => q.id),
+            access: "paid",
+            visible: false,
+            demo: false,
+            level: "general",
+            trackIds: track ? [track.id] : [],
+            courseId: null,
+            topicId: null
+          }];
+          createdTest = true;
+        }
+        b.disabled = true;
+        try {
+          await saveDb();
+          await reloadContent();
+          generatedDraft = []; aiDraftMeta = null; try { sessionStorage.removeItem(aiDraftStorageKey); } catch {}
+          toast("تمت إضافة " + created.length + " سؤالًا إلى بنك الأسئلة" + (createdTest ? " وإنشاء اختبار مسودة مخفي للمراجعة." : "."));
+          await load();
+        } catch (err) {
+          db.questions = previous;
+          db.tests = previousTests;
+          throw err;
+        } finally { b.disabled = false; }
+        return;
       }
       if (d.testConnection) {
         b.disabled = true;
@@ -478,6 +642,7 @@ export function mountAdminLive(tab, toast, render) {
     }
   };
   const settingsDirty = (ev) => {
+    if (tab === "content-studio" && ev.target.closest("[data-ai-question]")) persistAiDraft();
     const broadcastForm = ev.target.closest("#broadcast-form");
     if (tab === "broadcasts" && broadcastForm && ["subject", "message"].includes(ev.target.name)) {
       delete broadcastForm.dataset.recipientCount;
@@ -497,6 +662,17 @@ export function mountAdminLive(tab, toast, render) {
         "احفظ التغييرات أولًا، ثم اختبر الاتصال بالإعدادات المحفوظة.";
   };
   const change = (ev) => {
+    if (tab === "content-studio" && ev.target.name === "sectionId") {
+      const options = [...new Set((db.tracks || []).filter((t) => t.sectionId === ev.target.value).map((t) => t.subject).filter(Boolean))];
+      const subject = document.querySelector("#ai-studio-form [name=subject]");
+      if (subject) subject.innerHTML = options.map((v) => `<option value="${e(v)}">${e(v)}</option>`).join("");
+    }
+    if (tab === "content-studio" && ev.target.id === "ai-pdf-file") {
+      const file = ev.target.files?.[0];
+      const label = document.querySelector("#ai-pdf-name");
+      if (label) label.textContent = file ? file.name + " · " + (file.size / 1048576).toFixed(2) + " MB" : "لم يتم اختيار ملف بعد";
+    }
+
     if (tab === "broadcasts" && ev.target.closest("#broadcast-form") && ["subject", "message", "serviceOnly"].includes(ev.target.name)) {
       const form = document.querySelector("#broadcast-form");
       delete form.dataset.recipientCount;
@@ -520,8 +696,8 @@ export function mountAdminLive(tab, toast, render) {
   const submit = async (ev) => {
     const form = ev.target;
     if (
-      !["settings-form", "upload-form", "user-search", "broadcast-form", "policy-form"].includes(form.id) &&
-      !form.matches(".grant-sub")
+      !["settings-form", "upload-form", "user-search", "broadcast-form", "policy-form", "ai-studio-form", "leak-day-form"].includes(form.id) &&
+      !form.matches(".grant-sub,.manage-account")
     )
       return;
     ev.preventDefault();
@@ -529,6 +705,58 @@ export function mountAdminLive(tab, toast, render) {
     button.disabled = true;
     try {
       const values = Object.fromEntries(new FormData(form));
+      if (form.matches('.manage-account')) {
+        await api('/api/admin/users/'+form.dataset.user,{method:'PATCH',body:{role:values.role,disabled:form.elements.disabled.checked,password:values.password}});
+        toast('حُفظت الصلاحيات وأُلغيت جلسات الحساب السابقة');await load();
+      }
+      if (form.id === "leak-day-form") {
+        await api('/api/admin/leak-days',{method:'POST',body:{...values,published:form.elements.published.checked}});
+        await load();toast('حُفظ يوم التسريبات');
+      }
+      if (form.id === "ai-studio-form") {
+        const file = form.elements.file.files[0];
+        if (!file) throw Error("اختر ملف PDF للدرس.");
+        if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf"))
+          throw Error("الملف يجب أن يكون بصيغة PDF.");
+        if (file.size > 8 * 1024 * 1024) throw Error("حجم الملف أكبر من ٨ ميجابايت.");
+        const status = document.querySelector("#ai-studio-status");
+        status.textContent = "جارٍ قراءة الملف وإرساله بأمان للمعالجة…";
+        const reader = new FileReader();
+        const dataUrl = await new Promise((resolve, reject) => {
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(Error("تعذر قراءة ملف PDF من جهازك."));
+          reader.readAsDataURL(file);
+        });
+        status.textContent = "يحلل الذكاء الاصطناعي محتوى الدرس ويكتب أسئلة أصلية…";
+        const result = await api("/api/admin/ai/generate-questions", {
+          method: "POST",
+          body: {
+            name: file.name,
+            mimeType: "application/pdf",
+            data: String(dataUrl).split(",")[1],
+            sectionId: values.sectionId,
+            subject: values.subject,
+            lessonTitle: values.lessonTitle || file.name,
+            count: Number(values.count),
+          },
+        });
+        aiDraftMeta = {
+          questions: result.questions || [],
+          sourceSummary: result.sourceSummary || "",
+          warnings: result.warnings || [],
+          model: result.model || "",
+          sectionId: values.sectionId,
+          subject: values.subject,
+          lessonTitle: values.lessonTitle || file.name,
+          count: Number(values.count),
+          createTest: !!form.elements.createTest.checked,
+          fileName: file.name
+        };
+        renderAiDraft(aiDraftMeta);
+        persistAiDraft();
+        status.textContent = "اكتمل التوليد. راجع النص والإجابات والشرح؛ المسودة محفوظة حتى تعود إليها. لا شيء نُشر حتى الآن.";
+        toast("تم إنشاء مسودة الأسئلة للمراجعة.");
+      }
       if (form.id === "broadcast-form") {
         const recipientCount = Number(form.dataset.recipientCount);
         if (!recipientCount)

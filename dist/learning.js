@@ -169,17 +169,6 @@ export function mountLearning(kind, id, toast, rerender) {
           .join(""),
       ],
       [
-        "targetScore",
-        "ما الدرجة التي تطمح إليها؟",
-        field(
-          "targetScore",
-          "درجتك المستهدفة",
-          p.targetScore,
-          "number",
-          'min="0" max="100" step="1"',
-        ),
-      ],
-      [
         "examDate",
         "متى موعد اختبارك؟",
         field("examDate", "موعد الاختبار", p.examDate, "date"),
@@ -187,7 +176,7 @@ export function mountLearning(kind, id, toast, rerender) {
       [
         "dailyMinutes",
         "كم وقت تقدر تخصص للمذاكرة يوميًا؟",
-        `<div class="study-hour-grid" role="group" aria-label="عدد ساعات المذاكرة">${[1,2,3,4,5,6].map((h) => `<label class="study-hour"><input type="radio" name="hours" value="${h}" ${Number(p.dailyMinutes) === h*60 ? "checked" : ""}><span><b>${h}</b><small>${h===1?"ساعة":"ساعات"}</small></span></label>`).join("")}</div><div class="study-custom-time"><label for="l-hours-custom">مدة أخرى</label><div><input id="l-hours-custom" type="number" min="0.25" max="12" step="0.25" inputmode="decimal" placeholder="مثلاً 1.5" value="${p.dailyMinutes && p.dailyMinutes%60 ? p.dailyMinutes/60 : ""}"><button type="button" class="btn btn-outline" data-welcome-custom-time>اعتماد المدة</button></div></div><p class="muted">نقسم المقاطع على الأيام المتبقية، ونترك وقتًا للحل والمراجعة والراحة.</p>`,
+        `<div class="study-hour-grid" role="group" aria-label="عدد ساعات المذاكرة">${[1,2,3,4,5,6].map((h) => `<label class="study-hour"><input type="radio" name="hours" value="${h}" ><span><b>${h}</b><small>${h===1?"ساعة":"ساعات"}</small></span></label>`).join("")}</div><div class="study-custom-time"><label for="l-hours-custom">مدة أخرى</label><div><input id="l-hours-custom" type="number" min="0.25" max="12" step="0.25" inputmode="decimal" placeholder="مثلاً 1.5" value="${p.dailyMinutes && p.dailyMinutes%60 ? p.dailyMinutes/60 : ""}"><button type="button" class="btn btn-outline" data-welcome-custom-time>اعتماد المدة</button></div></div><p class="muted">نقسم المقاطع على الأيام المتبقية، ونترك وقتًا للحل والمراجعة والراحة.</p>`,
       ],
       [
         "studyDays",
@@ -195,9 +184,9 @@ export function mountLearning(kind, id, toast, rerender) {
         daysInputs(p.studyDays) + consent(p),
       ],
     ];
-    step = Math.max(0, Math.min(7, step));
+    step = Math.max(0, Math.min(6, step));
     const [key, title, body] = questions[step];
-    target.innerHTML = `<div class="welcome-layout"><aside><span class="eyebrow">نرتّب البداية، ثم تختار بنفسك</span><h2>وقتك مختلف.<br>ورحلتك تستحق<br>خطة تناسبه.</h2><p>سؤال واحد في كل خطوة. تقدر تتخطى السؤال وتكمل بياناتك لاحقًا.</p><div class="welcome-step-indicator">${step + 1}<small> / ٨</small></div><div class="progress-track"><span style="width:${((step + 1) / 8) * 100}%"></span></div><small>تقييمك الذاتي لا يُعتبر نتيجة اختبار أو دليل إتقان.</small></aside><form id="welcome-form" class="panel" data-key="${key}"><span class="eyebrow">خطوتك ${step + 1} من ٨</span><h2>${title}</h2><div class="welcome-answers">${body}</div><div id="learning-form-error" class="form-error" role="alert"></div><div class="welcome-actions"><button type="button" class="btn btn-outline" data-welcome-back ${step === 0 ? "disabled" : ""}>السابق</button><button type="button" class="btn btn-ghost" data-welcome-skip>تخطي</button><button type="submit" class="btn btn-primary">${step === 7 ? "إلى اختيار الدورات" : "التالي"} ${icon("arrow")}</button></div></form></div>`;
+    target.innerHTML = `<div class="welcome-layout"><aside><span class="eyebrow">نرتّب البداية، ثم تختار بنفسك</span><h2>وقتك مختلف.<br>ورحلتك تستحق<br>خطة تناسبه.</h2><p>سؤال واحد في كل خطوة. تقدر تتخطى السؤال وتكمل بياناتك لاحقًا.</p><div class="welcome-step-indicator">${step + 1}<small> / ٧</small></div><div class="progress-track"><span style="width:${((step + 1) / 7) * 100}%"></span></div><small>تقييمك الذاتي لا يُعتبر نتيجة اختبار أو دليل إتقان.</small><button type="button" class="btn btn-ghost" data-welcome-skip-all>تخطي إعداد الخطة الآن</button></aside><form id="welcome-form" class="panel" data-key="${key}"><span class="eyebrow">خطوتك ${step + 1} من ٧</span><h2>${title}</h2><div class="welcome-answers">${body}</div><div id="learning-form-error" class="form-error" role="alert"></div><div class="welcome-actions"><button type="button" class="btn btn-outline" data-welcome-back ${step === 0 ? "disabled" : ""}>السابق</button><button type="button" class="btn btn-ghost" data-welcome-skip>تخطي</button><button type="submit" class="btn btn-primary">${step === 6 ? "إلى اختيار الدورات" : "التالي"} ${icon("arrow")}</button></div></form></div>`;
   }
   async function advance(skip = false) {
     const form = document.querySelector("#welcome-form"),
@@ -221,13 +210,13 @@ export function mountLearning(kind, id, toast, rerender) {
         input[key] = value || null;
       else if (value !== null) input[key] = value;
     }
-    if (step === 7) input.onboardingCompleted = true;
+    if (step === 6) input.onboardingCompleted = true;
     const result = await api("/api/learning/profile", {
       method: "PUT",
       body: input,
     });
     me.profile = result.profile;
-    if (step === 7) location.hash = "#/choose";
+    if (step === 6) location.hash = "#/choose";
     else {
       step++;
       drawWizard();
@@ -244,7 +233,7 @@ export function mountLearning(kind, id, toast, rerender) {
     const tracks = catalog.tracks.filter(
       (t) => t.visible && (!section || t.sectionId === section),
     );
-    target.innerHTML = `${notice("اختر مدرسًا أو مصدرًا مستقلًا لكل مرحلة. يمكنك اختيار أكثر من دورة، أو ترك أي مسار لتكمله لاحقًا. اختيار الدورة لا يتجاوز صلاحيات الاشتراك.")}<div class="choice-toolbar"><div><h2>المحتوى الذي تختاره، هو أساس خطتك.</h2><p>مدد الفيديو معروفة من ملفاتها، وأوقات الحل والمراجعة تقديرات قابلة للتعديل.</p></div><label>تصفية حسب المصدر<select id="choice-teacher"><option value="all">جميع المدرسين والمصادر</option>${catalog.instructors.map((t) => `<option value="${t.id}" ${teacher === t.id ? "selected" : ""}>${e(t.name)}</option>`).join("")}<option value="independent" ${teacher === "independent" ? "selected" : ""}>الدورات المستقلة</option></select></label></div><form id="choices-form">${(me.unavailableCourseChoices || []).length ? `<fieldset class="choice-lane"><legend>اختيارات سابقة غير متاحة حاليًا</legend><p class="muted">تبقى اختياراتك وتقدمك محفوظة عند إخفاء المحتوى. يمكنك إلغاء الاختيار أو الاحتفاظ به حتى يعود.</p>${me.unavailableCourseChoices.map((c) => `<label class="checkbox"><input type="checkbox" name="courseId" value="${e(c.id)}" ${chosen.has(c.id) ? "checked" : ""}><span>${e(c.title)}</span></label>`).join("")}</fieldset>` : ""}${tracks
+    target.innerHTML = `${notice("اختر مدرسًا أو مصدرًا مستقلًا لكل مرحلة. يمكنك اختيار أكثر من دورة، أو ترك أي مسار لتكمله لاحقًا. اختيار الدورة لا يتجاوز صلاحيات الاشتراك.")}<div class="choice-toolbar"><div><h2>المحتوى الذي تختاره، هو أساس خطتك.</h2><p>مدد الفيديو معروفة من ملفاتها، وأوقات الحل والمراجعة تقديرات قابلة للتعديل.</p></div><label>تصفية حسب المصدر<select id="choice-teacher"><option value="all">جميع المدرسين والمصادر</option>${catalog.instructors.map((t) => `<option value="${t.id}" ${teacher === t.id ? "selected" : ""}>${e(t.name)}</option>`).join("")}<option value="independent" ${teacher === "independent" ? "selected" : ""}>الدورات المستقلة</option></select></label></div><section class="panel plan-confirmation spaced"><h2>راجع خطتك قبل اعتمادها</h2><div class="form-grid"><p>الاختبار: <b>${e(catalog.sections.find(s=>s.id===me.profile.sectionId)?.title||'لم يحدد')}</b></p><p>الموعد: <b>${e(me.profile.examDate||'لم يحدد')}</b></p><p>الوقت اليومي: <b>${(me.profile.dailyMinutes||0)/60} ساعات</b></p><p>أيام المذاكرة أسبوعيًا: <b>${me.profile.studyDays.length}</b></p></div><a class="text-link" href="#/learning-settings">تعديل إعدادات الوقت</a></section><form id="choices-form">${(me.unavailableCourseChoices || []).length ? `<fieldset class="choice-lane"><legend>اختيارات سابقة غير متاحة حاليًا</legend><p class="muted">تبقى اختياراتك وتقدمك محفوظة عند إخفاء المحتوى. يمكنك إلغاء الاختيار أو الاحتفاظ به حتى يعود.</p>${me.unavailableCourseChoices.map((c) => `<label class="checkbox"><input type="checkbox" name="courseId" value="${e(c.id)}" ${chosen.has(c.id) ? "checked" : ""}><span>${e(c.title)}</span></label>`).join("")}</fieldset>` : ""}${tracks
       .map(
         (t) =>
           `<section class="choice-track"><div class="admin-bar"><h2>${e(t.title)}</h2><a class="text-link" href="#/track/${t.id}">عن المسار ${icon("arrow")}</a></div>${
@@ -277,7 +266,7 @@ export function mountLearning(kind, id, toast, rerender) {
       )
       .join(
         "",
-      )}<div id="learning-form-error" role="alert" class="form-error"></div><div class="choice-save-bar"><span id="selection-count">${chosen.size} دورات مختارة</span><a class="btn btn-outline" href="#/journey">أكمل الاختيار لاحقًا</a><button type="submit" class="btn btn-primary">احفظ اختياراتي واحسب خطتي ${icon("calendar")}</button></div></form>`;
+      )}<div id="learning-form-error" role="alert" class="form-error"></div><div class="choice-save-bar"><span id="selection-count">${chosen.size} دورات مختارة</span><a class="btn btn-outline" href="#/journey">أكمل الاختيار لاحقًا</a><button type="submit" class="btn btn-primary">اعتمد خطتي وابدأ المذاكرة ${icon("calendar")}</button></div></form>`;
   }
   function taskLink(t) {
     const s = t.source;
@@ -353,7 +342,7 @@ export function mountLearning(kind, id, toast, rerender) {
     target.innerHTML = `<div class="dash">
 <section class="dash-hero"><div class="dash-hero-main"><span class="dash-eyebrow">أهلًا ${e(account.user.name)} ✦</span><h1>${heroTitle}</h1><div class="dash-chips"><span>${icon("calendar")} ${dayLabel(day)}</span>${p.daysToExam === null ? `<a href="#/learning-settings">${icon("clock")} حدد موعد اختبارك</a>` : `<span>${icon("clock")} ${p.daysToExam} يومًا للاختبار</span>`}</div></div>${nextLink ? `<a class="dash-next" href="${nextLink}"><span class="dash-next-label">${pendingToday.includes(next) ? "ابدأ من هنا" : "تقدّم أكثر"}</span><b>${e(next.title)}</b><small>${{ watch: "مشاهدة", read: "قراءة", practice: "تدريب", test: "اختبار", review: "مراجعة" }[next.kind] || ""} · ${minutes(next.seconds)} دقيقة</small><span class="dash-go">${icon("play")} ابدأ</span></a>` : `<a class="dash-next dash-next-empty" href="#/choose"><span class="dash-next-label">البداية</span><b>اختر دوراتك</b><small>لتظهر مهامك اليومية هنا</small><span class="dash-go">${icon("arrow")} اختر</span></a>`}</section>
 ${!p.profile.onboardingCompleted ? `<a class="dash-banner" href="#/welcome">${icon("spark")}<span>عرّفنا على هدفك ووقتك لتناسبك الخطة</span><b>ابدأ ${icon("arrow")}</b></a>` : ""}
-<section class="dash-shortcuts" aria-label="وصول سريع"><h2>وصول سريع</h2><div class="dash-shortcut-grid"><a href="#/bank">${icon("book")}<span>بنك الأسئلة</span>${icon("arrow")}</a><a href="#/tests">${icon("check")}<span>الاختبارات</span>${icon("arrow")}</a><a href="#/mistakes">${icon("error")}<span>دفتر الأخطاء</span>${icon("arrow")}</a><a href="#/plan">${icon("calendar")}<span>خطة المذاكرة</span>${icon("arrow")}</a></div></section>
+<div class="spaced"><a class="btn btn-outline" href="#/leaks">اختبار التسريبات اليومي</a> <a class="btn btn-outline" href="#/notebook">دفتري وتنزيلاتي</a></div><section class="dash-shortcuts" aria-label="وصول سريع"><h2>وصول سريع</h2><div class="dash-shortcut-grid"><a href="#/bank">${icon("book")}<span>بنك الأسئلة</span>${icon("arrow")}</a><a href="#/tests">${icon("check")}<span>الاختبارات</span>${icon("arrow")}</a><a href="#/mistakes">${icon("error")}<span>دفتر الأخطاء</span>${icon("arrow")}</a><a href="#/plan">${icon("calendar")}<span>خطة المذاكرة</span>${icon("arrow")}</a></div></section>
 <section class="dash-stats">${[
       ["مهام اليوم", ring(p.today.percent)],
       ["إنجاز الأسبوع", ring(p.week.percent)],
@@ -380,7 +369,7 @@ ${upcoming.length ? `<section class="dash-card"><div class="dash-card-head"><h2>
   }
   function drawSettings() {
     const p = me.profile;
-    target.innerHTML = `<form id="learning-settings" class="panel"><div class="form-grid">${field("hours", "ساعات المذاكرة يوميًا", p.dailyMinutes ? p.dailyMinutes / 60 : "", "number", 'min="0.25" max="12" step="0.25" required')}${field("examDate", "موعد الاختبار", p.examDate, "date")}${field("targetScore", "الدرجة المستهدفة", p.targetScore, "number", 'min="0" max="100"')}</div><label>أيام المذاكرة</label>${daysInputs(p.studyDays)}${consent(p)}<p class="muted spaced">سيعاد توزيع المتبقي من اليوم وفق وقتك الجديد. ما أنجزته يبقى محفوظًا.</p><button class="btn btn-primary spaced" type="submit">احفظ وأعد حساب خطتي ${icon("calendar")}</button><div id="learning-form-error" class="form-error" role="alert"></div></form>`;
+    target.innerHTML = `<form id="learning-settings" class="panel"><div class="form-grid">${field("hours", "ساعات المذاكرة يوميًا", p.dailyMinutes ? p.dailyMinutes / 60 : "", "number", 'min="0.25" max="12" step="0.25" required')}${field("examDate", "موعد الاختبار", p.examDate, "date")}</div><label>أيام المذاكرة</label>${daysInputs(p.studyDays)}${consent(p)}<p class="muted spaced">سيعاد توزيع المتبقي من اليوم وفق وقتك الجديد. ما أنجزته يبقى محفوظًا.</p><button class="btn btn-primary spaced" type="submit">احفظ وأعد حساب خطتي ${icon("calendar")}</button><div id="learning-form-error" class="form-error" role="alert"></div></form>`;
   }
   async function listTeachers() {
     const q = document.querySelector("#instructor-query")?.value || "",
@@ -484,9 +473,24 @@ ${upcoming.length ? `<section class="dash-card"><div class="dash-card-head"><h2>
     }
   }
   const click = async (ev) => {
+    if (ev.target.matches?.('#welcome-form input[type=radio]')) {
+      try { await advance(false); } catch (err) { error(err); }
+      return;
+    }
+
     const b = ev.target.closest("button");
     if (!b) return;
     try {
+      if (b.hasAttribute("data-welcome-skip-all")) {
+        b.disabled = true;
+        const result = await api("/api/learning/profile", {
+          method: "PUT",
+          body: { onboardingCompleted: true, onboardingStep: 7 },
+        });
+        me.profile = result.profile;
+        location.hash = "#/journey";
+        return;
+      }
       if (b.hasAttribute("data-welcome-back")) {
         step = Math.max(0, step - 1);
         drawWizard();
@@ -596,14 +600,6 @@ ${upcoming.length ? `<section class="dash-card"><div class="dash-card-head"><h2>
     }
   };
   const change = (ev) => {
-    if (ev.target.name === "hours" && ev.target.checked) {
-      void advance(false).catch(error);
-      return;
-    }
-    if (["sectionId", "selfLevel", "foundationStarted", "foundationCompleted"].includes(ev.target.name) && ev.target.checked) {
-      void advance(false).catch(error);
-      return;
-    }
     if (ev.target.name === "courseId") {
       ev.target.checked
         ? chosen.add(ev.target.value)

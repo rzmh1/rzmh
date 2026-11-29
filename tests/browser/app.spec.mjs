@@ -32,6 +32,10 @@ const test = base.extend({
     }
   }, { scope: 'worker' }],
 });
+test.beforeEach(async ({ app }) => {
+  // Each scenario starts with independent rate counters; limit behavior is tested by the API suite.
+  app.store.db.prepare('DELETE FROM rate_limits').run();
+});
 async function login(page, app, email) {
   const owner = email === "admin@example.test";
   const route = owner ? "admin-login" : "login";
@@ -62,7 +66,8 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
       expect(await page.locator('#main').innerText()).not.toHaveLength(0);
       expect(await page.locator('html').getAttribute('dir')).toBe('rtl');
       expect(await page.evaluate(() => getComputedStyle(document.body).direction)).toBe('rtl');
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+      const overflow = await page.evaluate(() => ({ok:document.documentElement.scrollWidth <= innerWidth+1, width:innerWidth,scrollWidth:document.documentElement.scrollWidth,items:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+2||e.getBoundingClientRect().left< -2).slice(0,10).map(e=>({class:String(e.className),width:e.getBoundingClientRect().width,left:e.getBoundingClientRect().left}))}));
+      expect(overflow.ok,route+' '+JSON.stringify(overflow)).toBe(true);
     }
     await page.goto(`${app.url}/platform.html`);
     await page.locator('[data-action=theme]').click();
@@ -121,6 +126,11 @@ test('owner dashboard loads every tab and the local CodeMirror editor', async ({
     await expect(page.locator('#admin-content')).not.toContainText('جارٍ تحميل البيانات');
     await expect(page.locator('#admin-content')).not.toContainText('تعذر تحميل');
     if (tab === 'custom') await expect(page.locator('.cm-editor')).toHaveCount(3);
+    if (tab === 'content-studio') {
+      await expect(page.locator('#ai-studio-form')).toBeVisible();
+      await expect(page.locator('#ai-pdf-file')).toHaveAttribute('accept', 'application/pdf,.pdf');
+      await expect(page.locator('#ai-studio-form [name=createTest]')).toBeChecked();
+    }
   }
   await page.locator('[data-admin-tab=storefront]').click();
   await page.locator('input[name=supportEmail]').fill('support@example.test');
@@ -136,24 +146,23 @@ test('subscribed student completes onboarding, saves choices and replans real co
   const failures = trackFailures(page);
   await login(page, app, 'student@example.test');
   await page.goto(`${app.url}/platform.html#/welcome`);
-  const keys = ['sectionId', 'foundationStarted', 'foundationCompleted', 'selfLevel', 'targetScore', 'examDate', 'dailyMinutes', 'studyDays'];
+  const keys = ['sectionId', 'foundationStarted', 'foundationCompleted', 'selfLevel', 'examDate', 'dailyMinutes', 'studyDays'];
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', key);
     if (key === 'sectionId') {
-      await page.locator('input[name=sectionId][value=qudrat]').check();
+      await page.locator('input[name=sectionId][value=qudrat]').click();
       await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', keys[i + 1]);
       continue;
     }
     if (key === 'foundationStarted' || key === 'foundationCompleted' || key === 'selfLevel') {
-      await page.locator(`input[name="${key}"]`).first().check();
+      await page.locator(`input[name="${key}"]`).first().click();
       await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', keys[i + 1]);
       continue;
     }
-    if (key === 'targetScore') await page.locator('input[name=targetScore]').fill('90');
     if (key === 'examDate') await page.locator('input[name=examDate]').fill('2027-01-15');
     if (key === 'dailyMinutes') {
-      await page.locator('input[name=hours][value="2"]').check();
+      await page.locator('input[name=hours][value="2"]').click();
       await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', keys[i + 1]);
       continue;
     }
@@ -177,6 +186,7 @@ test('subscribed student completes onboarding, saves choices and replans real co
     await expect(page.locator('#main')).not.toContainText('تعذر الاتصال');
   }
   await page.goto(`${app.url}/platform.html#/learning-settings`);
+  await expect(page.locator('#learning-settings input[name=targetScore]')).toHaveCount(0);
   await page.locator('#learning-settings input[name=hours]').fill('3');
   await page.locator('#learning-settings button[type=submit]').click();
   await expect(page).toHaveURL((url) => url.hash === "#/journey");
@@ -204,4 +214,133 @@ test('subscribed student resumes the same quiz question after a full page reload
   await page.reload();
   await expect(page.locator('#main')).toContainText('السؤال 2 من');
   expect(failures).toEqual([]);
+});
+
+for (const mobile of [false,true]) {
+ test(`smart pen, five tools, real crop, server notebook and tutor handoff (${mobile?'touch':'mouse'})`,async({browser,app})=>{
+  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile});
+  const page=await context.newPage(),failures=trackFailures(page);
+  try{
+   await login(page,app,'student@example.test');
+   await page.goto(app.url+'/#/bank');
+   await expect(page.locator('.question-card').first()).toBeVisible();
+   await page.locator('.smart-launcher').click();
+   await expect(page.locator('[data-smart-mode]')).toHaveCount(5);
+   await page.locator('[data-smart-mode=pen]').click();
+   await expect(page.locator('.smart-dock')).toBeHidden();
+   await expect(page.locator('.smart-launcher')).toBeVisible();
+   const box=await page.locator('.question-card').first().boundingBox();
+   const from={x:box.x+30,y:box.y+45},to={x:box.x+130,y:box.y+95};
+   async function draw(a,b){
+    if(mobile){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...a,id:0}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...b,id:0}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+    else{await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:6});await page.mouse.up();}
+   }
+   await draw(from,to);
+   await expect.poll(()=>page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()).then(x=>x.length))).toBeGreaterThan(0);
+   await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=marker]').click();await expect(page.locator('.smart-dock')).toBeHidden();await draw({...from,y:from.y+15},{...to,y:to.y+15});
+   await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=eraser]').click();await expect(page.locator('.smart-dock')).toBeHidden();await draw(from,to);
+   await expect.poll(()=>page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()).then(x=>x.at(-1)?.kind))).toBe('eraser');
+   await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=select]').click();await expect(page.locator('.smart-dock')).toBeHidden();
+   expect(await page.locator('.smart-ink').evaluate(el=>getComputedStyle(el).pointerEvents)).toBe('none');
+   const beforeMove=await page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()));
+   const inkBox=await page.locator('.smart-ink').boundingBox();
+   const last=beforeMove.at(-1).points;
+   const hit={x:inkBox.x+((last[0].x+last.at(-1).x)/2)*inkBox.width,y:inkBox.y+((last[0].y+last.at(-1).y)/2)*inkBox.height};
+   await draw(hit,{x:hit.x+35,y:hit.y+25});
+   const afterMove=await page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()));
+   expect(afterMove.at(-1).points[0]).not.toEqual(beforeMove.at(-1).points[0]);
+   await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=crop]').click();await expect(page.locator('.smart-dock')).toBeHidden();
+   await draw({...from,y:from.y+110},{x:box.x+Math.min(box.width-25,300),y:from.y+220});
+   await expect(page.locator('.smart-crop-actions')).toBeVisible({timeout:15000});
+   await page.locator('[data-smart=save]').click();await expect(page.locator('#toast')).toContainText('حُفظت القصاصة');
+   await page.goto(app.url+'/#/notebook');await expect(page.locator('.notebook-card')).not.toHaveCount(0);
+   await expect(page.locator('[data-note-image]').first()).toHaveJSProperty('complete',true);
+   await page.locator('.notebook-card input').first().fill('قصاصة مراجعة محفوظة');await page.locator('[data-note-action=rename]').first().click();await expect(page.locator('#toast')).toContainText('حُفظ');
+   await page.reload();await expect(page.locator('.notebook-card input').first()).toHaveValue('قصاصة مراجعة محفوظة');
+   await page.locator('[data-note-action=tutor]').first().click();await expect(page.locator('#tutor-file-name')).toContainText('قصاصة جاهزة');
+   await page.screenshot({path:`test-results/tutor-crop-${mobile?'touch':'mouse'}.png`,fullPage:true});
+   expect(failures).toEqual([]);
+  }finally{await context.close();}
+ });
+}
+
+test('admin PDF upload reaches real backend, retains draft for review and imports only individually approved questions',async({page,app})=>{
+ const original=globalThis.fetch;let uploaded=0,deleted=0;
+ const question={text:'ما قيمة س إذا كان س + ٢ = ٥؟',options:['١','٢','٣','٤'],correct:2,explanation:'بطرح ٢ من الطرفين نحصل على س = ٣.',difficulty:'تأسيس',skill:'معادلات'};
+ // Only the external paid provider is simulated. Browser and application API/SQLite are real.
+ const settings=app.store.setting('ai');app.store.saveSetting('ai',{...settings,enabled:true},{apiKey:'fixture-only-provider-key'});
+ globalThis.fetch=async(url,options)=>{
+   if(String(url)==='https://api.openai.com/v1/files'){uploaded++;return Response.json({id:'file-fixture'});}
+   if(String(url)==='https://api.openai.com/v1/files/file-fixture'){deleted++;return Response.json({deleted:true});}
+   if(String(url)==='https://api.openai.com/v1/responses')return Response.json({output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({questions:[question,{...question,text:'سؤال ثانٍ غير معتمد لا يضاف؟'}],sourceSummary:'ملف حسابي للاختبار',warnings:[]})}]}],usage:{input_tokens:12,output_tokens:30}});
+   return original(url,options);
+ };
+ try{
+  const before=app.store.getContent().questions.length;
+  await login(page,app,'admin@example.test');await page.goto(app.url+'/#/admin');
+  await page.locator('[data-admin-tab=content-studio]').first().click();
+  await page.locator('#ai-pdf-file').setInputFiles({name:'lesson.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n% Disposable educational fixture\n%%EOF')});
+  await page.locator('#ai-generate-btn').click();await expect(page.locator('[data-ai-question]')).toHaveCount(2);
+  expect(uploaded).toBe(1);expect(deleted).toBe(1);expect(app.store.getContent().questions.length).toBe(before);
+  await page.locator('[data-ai-question="0"] [name=approved]').check();
+  await page.locator('[data-ai-question="0"] [name=question]').fill('سؤال راجعه المالك: ما قيمة س إذا كان س + ٢ = ٥؟');
+  await page.reload();await page.locator('[data-admin-tab=content-studio]').first().click();await expect(page.locator('[data-ai-question]')).toHaveCount(2);
+  await expect(page.locator('#ai-pdf-name')).toContainText('مسودة مستعادة');
+  await expect(page.locator('[data-ai-question="0"] [name=question]')).toHaveValue('سؤال راجعه المالك: ما قيمة س إذا كان س + ٢ = ٥؟');
+  await expect(page.locator('[data-ai-question="0"] [name=approved]')).toBeChecked();
+  await page.locator('[data-ai-save-draft]').click();await expect(page.locator('#toast')).toContainText('تمت إضافة 1');
+  expect(app.store.getContent().questions.length).toBe(before+1);
+  const draftTest=app.store.getContent().tests.at(-1);expect(draftTest.visible).toBe(false);expect(draftTest.questionIds).toHaveLength(1);
+ }finally{globalThis.fetch=original;app.store.saveSetting('ai',settings,settings.secrets);}
+});
+
+test('admin schedules a real daily test; student completes it and sees retained result',async({page,app})=>{
+ await login(page,app,'admin@example.test');await page.goto(app.url+'/#/admin');
+ await page.locator('[data-admin-tab=leaks]').first().click();
+ await page.locator('#day-date').fill('2026-11-29');await page.locator('#day-title').fill('اختبار المراجعة اليومي');await page.locator('#day-test').selectOption('foundation-check');await page.locator('#leak-day-form [name=published]').check();await page.locator('#leak-day-form button[type=submit]').click();await expect(page.locator('#toast')).toContainText('حُفظ يوم');
+ await login(page,app,'student@example.test');await page.goto(app.url+'/#/leaks');
+ await expect(page.locator('.leak-day')).toContainText('اختبار المراجعة اليومي');
+ await page.locator('.leak-day [data-action=start-quiz]').click();
+ await expect(page.locator('.quiz-header')).toContainText('السؤال 1 من');
+ const count=app.store.getContent().tests.find(t=>t.id==='foundation-check').questionIds.length;
+ for(let i=0;i<count;i++){await expect(page.locator('.quiz-header')).toContainText('السؤال '+(i+1)+' من');await Promise.all([page.waitForResponse(r=>r.url().endsWith('/answer')&&r.request().method()==='POST'),page.locator('[data-quiz-answer]').first().click()]);if(i<count-1)await page.locator('[data-action=quiz-next]').click();}
+ await page.locator('[data-action=finish-quiz]').click();await expect(page.locator('.result-score')).toBeVisible();
+ await page.goto(app.url+'/#/leaks');await expect(page.locator('.leak-day')).toContainText('آخر نتيجة لك');
+});
+
+test('all student and admin workspaces fit a mobile viewport and load real data',async({page,app})=>{
+ const failures=trackFailures(page);await page.setViewportSize({width:390,height:844});
+ await login(page,app,'student@example.test');
+ for(const route of ['dashboard','choose','journey','learning-settings','bank','tests','mistakes','scratch','tutor','leaks','notebook','plan','progress','subscription','lesson/quant-basics/ratios']){
+  await page.goto(app.url+'/#/'+route);await expect(page.locator('#main')).toBeVisible();await expect(page.locator('#main')).not.toContainText('تعذر تحميل');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route).toBe(true);
+ }
+ await page.screenshot({path:'test-results/student-mobile.png',fullPage:true});
+ await login(page,app,'admin@example.test');await page.goto(app.url+'/#/admin');
+ const tabs=await page.locator('.admin-nav [data-admin-tab]').evaluateAll(nodes=>nodes.map(n=>n.dataset.adminTab));
+ for(const tab of tabs){
+  await page.locator('.admin-menu-button').click();await page.locator('.admin-nav [data-admin-tab="'+tab+'"]').click();
+  await expect(page.locator('#admin-content')).not.toContainText('جارٍ تحميل البيانات');await expect(page.locator('#admin-content')).not.toContainText('تعذر تحميل');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),tab).toBe(true);
+ }
+ await page.screenshot({path:'test-results/admin-mobile.png',fullPage:true});expect(failures).toEqual([]);
+});
+
+test('authorized lesson PDF downloads, saves on device, opens offline and clears on logout',async({page,app})=>{
+ await login(page,app,'admin@example.test');
+ const csrf=await page.evaluate(()=>fetch('/api/session').then(r=>r.json()).then(s=>s.csrf)),headers={'X-CSRF-Token':csrf,Origin:app.url};
+ const bytes=Buffer.from('%PDF-1.4\n% Educational file for offline test only\n%%EOF');
+ const initialized=await page.request.post(app.url+'/api/admin/assets/init',{headers,data:{name:'lesson-offline.pdf',mime:'application/pdf',size:bytes.length,courseId:'quant-basics',lessonId:'ratios'}});
+ expect(initialized.status()).toBe(200);const asset=await initialized.json();
+ expect((await page.request.put(app.url+'/api/admin/assets/'+asset.id+'/bytes',{headers,data:bytes})).status()).toBe(200);
+ expect((await page.request.post(app.url+'/api/admin/assets/'+asset.id+'/complete',{headers,data:{parts:[]}})).status()).toBe(200);
+ expect((await page.request.post(app.url+'/api/admin/assets/'+asset.id+'/link',{headers,data:{courseId:'quant-basics',lessonId:'ratios'}})).status()).toBe(200);
+ await login(page,app,'student@example.test');await page.goto(app.url+'/#/lesson/quant-basics/ratios');
+ await page.locator('[data-offline-file="'+asset.id+'"]').click();await expect(page.locator('#toast')).toContainText('حُفظ الملف');
+ await page.goto(app.url+'/#/notebook');await expect(page.locator('[data-file-title]').first()).toContainText('lesson-offline.pdf');
+ await page.context().setOffline(true);
+ const downloadPromise=page.waitForEvent('download');await page.locator('[data-file-open]').first().click();const download=await downloadPromise;expect(download.suggestedFilename()).toBe('lesson-offline.pdf');
+ await page.context().setOffline(false);
+ await page.locator('[data-action=logout]').click();await expect(page.locator('[data-action=logout]')).toHaveCount(0);
+ expect(await page.evaluate(()=>caches.keys().then(keys=>keys.filter(k=>k.startsWith('ruzmah-files-'))))).toEqual([]);
 });

@@ -2,7 +2,7 @@ name: Node 24 production checks
 on:
   pull_request:
   push:
-    branches: [main, codex/ruzmah-full-redesign]
+    branches: [main, codex/ruzmah-full-redesign, codex/ruzmah-complete-platform-20261129]
 permissions:
   contents: read
 jobs:

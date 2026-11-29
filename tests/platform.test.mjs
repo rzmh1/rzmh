@@ -622,7 +622,7 @@ test("secrets use authenticated encryption and custom frames isolate scripts", a
 });
 
 
-test("student reports stay private until moderator review and publish only redacted copy", async () => {
+test("students cannot submit leaks; retained admin reports publish only redacted copy", async () => {
   const f = await fixture();
   try {
     const owner = await browser(f),
@@ -670,7 +670,8 @@ test("student reports stay private until moderator review and publish only redac
       ).status,
       200,
     );
-    const submission = await student.request("/api/leaks", {
+    assert.equal((await student.request("/api/leaks", { method: "POST", body: {} })).status, 403);
+    const submission = await owner.request("/api/leaks", {
       method: "POST",
       body: {
         track: "qudrat",
@@ -687,7 +688,7 @@ test("student reports stay private until moderator review and publish only redac
     const pending = await owner.request("/api/admin/leaks");
     assert.equal(pending.data.length, 1);
     assert.equal(pending.data[0].status, "pending");
-    assert.equal(pending.data[0].submitter, "طالب تجريبي");
+    assert.equal(pending.data[0].submitter, "مالك رُزمة");
     assert.equal(
       (
         await owner.request("/api/admin/leaks/" + submission.data.id + "/review", {
@@ -737,7 +738,7 @@ test("student reports stay private until moderator review and publish only redac
     );
     assert.equal(
       (
-        await student.request("/api/leaks", {
+        await owner.request("/api/leaks", {
           method: "POST",
           body: {
             track: "qudrat",

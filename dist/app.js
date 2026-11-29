@@ -1,3 +1,6 @@
+import { platformHome } from "./platform-home.js";
+import { notebookPage, mountNotebook, clearOffline, saveOffline } from "./notebook.js";
+import { mountSmartPen } from "./smart-pen.js";
 import {
   storeTeachersPage,
   storeTrackPage,
@@ -23,7 +26,7 @@ import { header, footer, icon, btn, notice, empty, courseCard } from "./ui.js";
 import { inStudentSpace, studentFrame } from "./student-shell.js";
 import * as pages from "./pages.js";
 import { leaksPage, mountLeaks } from "./leaks.js";
-import { mountDrawing, mountLessonTools } from "./drawing.js";
+import { mountDrawing } from "./drawing.js";
 import { adminPage, mountAdmin } from "./admin.js";
 import { policyPage, mountPolicyPage } from "./policies.js";
 import { api, account, setSession } from "./api.js";
@@ -183,6 +186,8 @@ export function render(scroll = true) {
   if (/^#[0-9a-f]{6}$/i.test(db.brand.color))
     document.documentElement.style.setProperty("--purple", db.brand.color);
   const privatePages = [
+    "notebook",
+    "scratch",
     "dashboard",
     "welcome",
     "choose",
@@ -209,6 +214,8 @@ export function render(scroll = true) {
     account.user &&
     !account.entitled &&
     [
+      "notebook",
+      "scratch",
       "dashboard",
       "welcome",
       "choose",
@@ -236,7 +243,7 @@ export function render(scroll = true) {
     try {
       switch (r) {
         case "home":
-          content = pages.home();
+          content = platformHome();
           wrapped = false;
           break;
         case "pricing":
@@ -325,6 +332,9 @@ export function render(scroll = true) {
         case "results":
           content = pages.resultsPage(id);
           break;
+        case "notebook":
+          content = notebookPage();
+          break;
         case "scratch":
           content = pages.scratchPage();
           break;
@@ -396,10 +406,11 @@ export function render(scroll = true) {
   const appSpace = inStudentSpace(r);
   document.body.classList.toggle("in-app", appSpace);
   document.body.classList.remove("app-menu-open");
-  app.innerHTML = appSpace
+  const adminSpace = ["admin", "admin-login"].includes(r) && account.user?.role === "admin";
+  app.innerHTML = adminSpace ? `<div class="admin-page-frame"><header class="admin-topbar"><div><button class="btn btn-outline admin-menu-button" data-action="admin-menu" aria-expanded="false">${icon("menu")} الأقسام</button><a class="logo" href="#/admin">رُزمة</a><small>مركز إدارة المنصة</small></div><div><a class="btn btn-outline btn-sm" href="#/dashboard">مساحة الطالب</a><a class="btn btn-outline btn-sm" href="#/">الموقع</a><button class="btn btn-outline btn-sm" data-action="logout">خروج</button></div></header><main id="main" tabindex="-1">${content}</main></div>` : appSpace
     ? studentFrame(content, r)
     : `${header()}<main id="main" tabindex="-1" ${wrapped ? 'class="container page-content"' : ""}>${content}</main>${footer()}`;
-  if (r === "admin" && account.user?.role === "admin")
+  if (["admin","admin-login"].includes(r) && account.user?.role === "admin")
     cleanups.push(mountAdmin(toast, render));
   if (r === "tutor" && account.user) cleanups.push(mountTutor(toast));
   if (r === "leaks" && account.user) cleanups.push(mountLeaks(toast));
@@ -409,6 +420,8 @@ export function render(scroll = true) {
     cleanups.push(mountPolicyPage(r));
   void mountCustom(r);
   if (r === "scratch") cleanups.push(mountDrawing(toast));
+  if (r === "notebook" && account.user) cleanups.push(mountNotebook(toast));
+  if (appSpace && !["scratch","tutor","notebook","quiz"].includes(r)) cleanups.push(mountSmartPen(toast));
   const learningKinds = {
     dashboard: "journey",
     progress: "journey",
@@ -480,7 +493,7 @@ export function render(scroll = true) {
     update();
   }
   if (r === "lesson") {
-    if (account.user) { cleanups.push(mountLessonStudy(toast)); cleanups.push(mountLessonTools(toast)); }
+    if (account.user) { cleanups.push(mountLessonStudy(toast));  }
     const params = new URLSearchParams(location.hash.split("?")[1] || ""),
       start = Number(params.get("start"));
     const video = document.querySelector(".lesson-video");
@@ -582,6 +595,11 @@ document.addEventListener("click", async (ev) => {
       dark ? "تفعيل الوضع النهاري" : "تفعيل الوضع الليلي",
     );
   }
+  if (d.action === "admin-menu") {
+    const open=document.querySelector('.admin-page-frame')?.classList.toggle('admin-menu-open');
+    b.setAttribute('aria-expanded',String(!!open));
+  }
+  if (d.adminTab) document.querySelector('.admin-page-frame')?.classList.remove('admin-menu-open');
   if (d.action === "student-menu") {
     const root = document.querySelector(".rz-student-app");
     const opened = root?.classList.toggle("menu-open") || false;
@@ -639,9 +657,15 @@ document.addEventListener("click", async (ev) => {
     persistStudent();
     render(false);
   }
+  if (d.offlineFile) {
+    b.disabled = true;
+    try { await saveOffline(d.offlineFile, d.fileName || 'ملف تعليمي'); toast('حُفظ الملف في تنزيلاتي على هذا الجهاز'); }
+    catch (err) { toast(err.message); } finally { b.disabled = false; }
+  }
   if (d.action === "logout") {
     try {
       await api("/api/auth/logout", { method: "POST", body: {} });
+      await clearOffline();
       await initialize();
       location.hash = "#/";
       render();
