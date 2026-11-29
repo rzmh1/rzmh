@@ -127,3 +127,11 @@ body{background:var(--v3-bg);color:var(--v3-ink)}
 .ai-options-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ai-review-actions{display:flex;flex-wrap:wrap;gap:12px;padding:18px 0 30px}
 @media(max-width:680px){.ai-studio-head{padding:19px;align-items:flex-start}.ai-studio-icon{flex-basis:48px;width:48px;height:48px}.ai-options-grid{grid-template-columns:1fr}.ai-question-card{padding:14px}.ai-review-heading{align-items:flex-start;flex-direction:column}.ai-review-actions>*{width:100%}}
+
+.rz-admin-nav-group{display:grid;gap:4px;margin:0 0 12px}
+.rz-admin-nav-group>small{padding:10px 12px 5px;color:#aaa1b6;font-size:10px;font-weight:900;letter-spacing:.02em}
+.rz-admin-quick-actions{padding:20px;border:1px solid var(--v3-line);border-radius:18px;background:var(--v3-panel);box-shadow:var(--v3-shadow)}
+.admin-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.admin-quick-grid button{min-height:44px;white-space:normal}
+@media(max-width:760px){.rz-admin-v3{grid-template-columns:minmax(0,1fr)!important}.rz-admin-quick-actions{padding:15px}.admin-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.admin-quick-grid{grid-template-columns:1fr}}
