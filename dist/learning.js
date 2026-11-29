@@ -169,17 +169,6 @@ export function mountLearning(kind, id, toast, rerender) {
           .join(""),
       ],
       [
-        "targetScore",
-        "ما الدرجة التي تطمح إليها؟",
-        field(
-          "targetScore",
-          "درجتك المستهدفة",
-          p.targetScore,
-          "number",
-          'min="0" max="100" step="1"',
-        ),
-      ],
-      [
         "examDate",
         "متى موعد اختبارك؟",
         field("examDate", "موعد الاختبار", p.examDate, "date"),
@@ -195,9 +184,9 @@ export function mountLearning(kind, id, toast, rerender) {
         daysInputs(p.studyDays) + consent(p),
       ],
     ];
-    step = Math.max(0, Math.min(7, step));
+    step = Math.max(0, Math.min(6, step));
     const [key, title, body] = questions[step];
-    target.innerHTML = `<div class="welcome-layout"><aside><span class="eyebrow">نرتّب البداية، ثم تختار بنفسك</span><h2>وقتك مختلف.<br>ورحلتك تستحق<br>خطة تناسبه.</h2><p>سؤال واحد في كل خطوة. تقدر تتخطى السؤال وتكمل بياناتك لاحقًا.</p><div class="welcome-step-indicator">${step + 1}<small> / ٨</small></div><div class="progress-track"><span style="width:${((step + 1) / 8) * 100}%"></span></div><small>تقييمك الذاتي لا يُعتبر نتيجة اختبار أو دليل إتقان.</small></aside><form id="welcome-form" class="panel" data-key="${key}"><span class="eyebrow">خطوتك ${step + 1} من ٨</span><h2>${title}</h2><div class="welcome-answers">${body}</div><div id="learning-form-error" class="form-error" role="alert"></div><div class="welcome-actions"><button type="button" class="btn btn-outline" data-welcome-back ${step === 0 ? "disabled" : ""}>السابق</button><button type="button" class="btn btn-ghost" data-welcome-skip>تخطي</button><button type="submit" class="btn btn-primary">${step === 7 ? "إلى اختيار الدورات" : "التالي"} ${icon("arrow")}</button></div></form></div>`;
+    target.innerHTML = `<div class="welcome-layout"><aside><span class="eyebrow">نرتّب البداية، ثم تختار بنفسك</span><h2>وقتك مختلف.<br>ورحلتك تستحق<br>خطة تناسبه.</h2><p>سؤال واحد في كل خطوة. تقدر تتخطى السؤال وتكمل بياناتك لاحقًا.</p><div class="welcome-step-indicator">${step + 1}<small> / ٧</small></div><div class="progress-track"><span style="width:${((step + 1) / 7) * 100}%"></span></div><small>تقييمك الذاتي لا يُعتبر نتيجة اختبار أو دليل إتقان.</small><button type="button" class="btn btn-ghost" data-welcome-skip-all>تخطي إعداد الخطة الآن</button></aside><form id="welcome-form" class="panel" data-key="${key}"><span class="eyebrow">خطوتك ${step + 1} من ٧</span><h2>${title}</h2><div class="welcome-answers">${body}</div><div id="learning-form-error" class="form-error" role="alert"></div><div class="welcome-actions"><button type="button" class="btn btn-outline" data-welcome-back ${step === 0 ? "disabled" : ""}>السابق</button><button type="button" class="btn btn-ghost" data-welcome-skip>تخطي</button><button type="submit" class="btn btn-primary">${step === 6 ? "إلى اختيار الدورات" : "التالي"} ${icon("arrow")}</button></div></form></div>`;
   }
   async function advance(skip = false) {
     const form = document.querySelector("#welcome-form"),
@@ -221,13 +210,13 @@ export function mountLearning(kind, id, toast, rerender) {
         input[key] = value || null;
       else if (value !== null) input[key] = value;
     }
-    if (step === 7) input.onboardingCompleted = true;
+    if (step === 6) input.onboardingCompleted = true;
     const result = await api("/api/learning/profile", {
       method: "PUT",
       body: input,
     });
     me.profile = result.profile;
-    if (step === 7) location.hash = "#/choose";
+    if (step === 6) location.hash = "#/choose";
     else {
       step++;
       drawWizard();
@@ -487,6 +476,17 @@ ${upcoming.length ? `<section class="dash-card"><div class="dash-card-head"><h2>
     const b = ev.target.closest("button");
     if (!b) return;
     try {
+      if (b.hasAttribute("data-welcome-skip-all")) {
+        b.disabled = true;
+        const result = await api("/api/learning/profile", {
+          method: "PUT",
+          body: { onboardingCompleted: true, onboardingStep: 7 },
+        });
+        me.profile = result.profile;
+        location.hash = "#/journey";
+        toast("تقدر تكمل إعداد خطتك لاحقًا من مساحتك الدراسية.");
+        return;
+      }
       if (b.hasAttribute("data-welcome-back")) {
         step = Math.max(0, step - 1);
         drawWizard();
