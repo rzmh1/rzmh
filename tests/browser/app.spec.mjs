@@ -279,10 +279,12 @@ test('admin PDF upload reaches real backend, retains draft for review and import
   await page.locator('#ai-pdf-file').setInputFiles({name:'lesson.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n% Disposable educational fixture\n%%EOF')});
   await page.locator('#ai-generate-btn').click();await expect(page.locator('[data-ai-question]')).toHaveCount(2);
   expect(uploaded).toBe(1);expect(deleted).toBe(1);expect(app.store.getContent().questions.length).toBe(before);
-  await page.reload();await expect(page.locator('[data-ai-question]')).toHaveCount(2);
-  await expect(page.locator('#ai-pdf-name')).toContainText('مسودة مستعادة');
   await page.locator('[data-ai-question="0"] [name=approved]').check();
   await page.locator('[data-ai-question="0"] [name=question]').fill('سؤال راجعه المالك: ما قيمة س إذا كان س + ٢ = ٥؟');
+  await page.reload();await expect(page.locator('[data-ai-question]')).toHaveCount(2);
+  await expect(page.locator('#ai-pdf-name')).toContainText('مسودة مستعادة');
+  await expect(page.locator('[data-ai-question="0"] [name=question]')).toHaveValue('سؤال راجعه المالك: ما قيمة س إذا كان س + ٢ = ٥؟');
+  await expect(page.locator('[data-ai-question="0"] [name=approved]')).toBeChecked();
   await page.locator('[data-ai-save-draft]').click();await expect(page.locator('#toast')).toContainText('تمت إضافة 1');
   expect(app.store.getContent().questions.length).toBe(before+1);
   const draftTest=app.store.getContent().tests.at(-1);expect(draftTest.visible).toBe(false);expect(draftTest.questionIds).toHaveLength(1);
