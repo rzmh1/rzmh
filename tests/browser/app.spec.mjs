@@ -227,6 +227,8 @@ for (const mobile of [false,true]) {
    await page.locator('.smart-launcher').click();
    await expect(page.locator('[data-smart-mode]')).toHaveCount(5);
    await page.locator('[data-smart-mode=pen]').click();
+   await expect(page.locator('.smart-dock')).toBeHidden();
+   await expect(page.locator('.smart-launcher')).toBeVisible();
    const box=await page.locator('.question-card').first().boundingBox();
    const from={x:box.x+30,y:box.y+45},to={x:box.x+130,y:box.y+95};
    async function draw(a,b){
@@ -235,12 +237,16 @@ for (const mobile of [false,true]) {
    }
    await draw(from,to);
    await expect.poll(()=>page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()).then(x=>x.length))).toBeGreaterThan(0);
-   await page.locator('[data-smart-mode=marker]').click();await draw({...from,y:from.y+15},{...to,y:to.y+15});
-   await page.locator('[data-smart-mode=eraser]').click();await draw(from,to);
+   await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=marker]').click();await expect(page.locator('.smart-dock')).toBeHidden();await draw({...from,y:from.y+15},{...to,y:to.y+15});
+   await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=eraser]').click();await expect(page.locator('.smart-dock')).toBeHidden();await draw(from,to);
    await expect.poll(()=>page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()).then(x=>x.at(-1)?.kind))).toBe('eraser');
-   await page.locator('[data-smart-mode=select]').click();
+   await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=select]').click();await expect(page.locator('.smart-dock')).toBeHidden();
    expect(await page.locator('.smart-ink').evaluate(el=>getComputedStyle(el).pointerEvents)).toBe('none');
-   await page.locator('[data-smart-mode=crop]').click();
+   const beforeMove=await page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()));
+   await draw({x:from.x+45,y:from.y+45},{x:from.x+85,y:from.y+75});
+   const afterMove=await page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()));
+   expect(afterMove.at(-1).points[0]).not.toEqual(beforeMove.at(-1).points[0]);
+   await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=crop]').click();await expect(page.locator('.smart-dock')).toBeHidden();
    await draw({...from,y:from.y+110},{x:box.x+Math.min(box.width-25,300),y:from.y+220});
    await expect(page.locator('.smart-crop-actions')).toBeVisible({timeout:15000});
    await page.locator('[data-smart=save]').click();await expect(page.locator('#toast')).toContainText('حُفظت القصاصة');
