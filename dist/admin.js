@@ -45,7 +45,7 @@ const tabs = [
 const tabGroups = [
   ["الرئيسية", ["overview"]],
   ["التعليم والمحتوى", ["sections","learning-tracks","instructors","scheduler","courses","content-studio","questions","tests","updates","leaks","uploads"]],
-  ["الطلاب والتشغيل", ["students","plans","storefront","broadcasts","payment","policies"]],
+  ["الطلاب والتشغيل", ["students","plans","storefront","broadcasts","brand","payment","policies"]],
   ["الذكاء الاصطناعي والنظام", ["ai","custom","audit","backups","data"]],
 ];
 export function adminPage() {
