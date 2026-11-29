@@ -462,7 +462,7 @@ export function mountAdminLive(tab, toast, render) {
             throw Error("أكمل نص السؤال والاختيارات الأربعة والإجابة والشرح قبل الحفظ.");
           return { id: crypto.randomUUID(), sectionId, subject, text, options, correct, explanation,
             difficulty: card.querySelector('[name="difficulty"]')?.value || "متوسط",
-            trackId: card.querySelector('[name="trackId"]')?.value || undefined };
+            trackId: (db.tracks || []).find((t) => t.sectionId === sectionId && t.subject === subject)?.id };
         });
         const previous = db.questions;
         db.questions = [...db.questions, ...created];
