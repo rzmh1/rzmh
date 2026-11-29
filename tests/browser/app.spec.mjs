@@ -136,7 +136,7 @@ test('subscribed student completes onboarding, saves choices and replans real co
   const failures = trackFailures(page);
   await login(page, app, 'student@example.test');
   await page.goto(`${app.url}/platform.html#/welcome`);
-  const keys = ['sectionId', 'foundationStarted', 'foundationCompleted', 'selfLevel', 'targetScore', 'examDate', 'dailyMinutes', 'studyDays'];
+  const keys = ['sectionId', 'foundationStarted', 'foundationCompleted', 'selfLevel', 'examDate', 'dailyMinutes', 'studyDays'];
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', key);
@@ -150,7 +150,6 @@ test('subscribed student completes onboarding, saves choices and replans real co
       await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', keys[i + 1]);
       continue;
     }
-    if (key === 'targetScore') await page.locator('input[name=targetScore]').fill('90');
     if (key === 'examDate') await page.locator('input[name=examDate]').fill('2027-01-15');
     if (key === 'dailyMinutes') {
       await page.locator('input[name=hours][value="2"]').check();
