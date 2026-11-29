@@ -19,12 +19,78 @@ export function mountAdminLive(tab, toast, render) {
     draft = { scope: "home", html: "", css: "", js: "", height: 400 },
     previewTimer,
     liveSeq = 0,
-    activeLanguage = "html";
+    activeLanguage = "html",
+    aiDraftMeta = null;
+  const aiDraftStorageKey = "ruzmah-admin-ai-draft:" + (account.user?.id || "owner");
   const target = document.querySelector("#live-admin-root");
   if (!target) return () => {};
   const error = (err) => {
     if (!disposed) toast(err.message);
   };
+  function persistAiDraft() {
+    if (!aiDraftMeta) return;
+    const form = document.querySelector("#ai-studio-form");
+    const cards = [...document.querySelectorAll("[data-ai-question]")];
+    const questions = cards.length ? cards.map((card) => ({
+      text: card.querySelector('[name="question"]')?.value || "",
+      options: [0,1,2,3].map((i) => card.querySelector('[name="option'+i+'"]')?.value || ""),
+      correct: Number(card.querySelector('[name="correct"]')?.value || 0),
+      explanation: card.querySelector('[name="explanation"]')?.value || "",
+      difficulty: card.querySelector('[name="difficulty"]')?.value || "متوسط",
+      skill: card.querySelector('[name="skill"]')?.value || "",
+      approved: !!card.querySelector('[name="approved"]')?.checked
+    })) : aiDraftMeta.questions;
+    aiDraftMeta = {
+      ...aiDraftMeta,
+      questions,
+      sectionId: form?.elements.sectionId?.value || aiDraftMeta.sectionId,
+      subject: form?.elements.subject?.value || aiDraftMeta.subject,
+      lessonTitle: form?.elements.lessonTitle?.value || aiDraftMeta.lessonTitle,
+      count: Number(form?.elements.count?.value || aiDraftMeta.count || questions.length),
+      createTest: form ? !!form.elements.createTest?.checked : aiDraftMeta.createTest
+    };
+    try { sessionStorage.setItem(aiDraftStorageKey, JSON.stringify(aiDraftMeta)); } catch {}
+  }
+  function renderAiDraft(payload) {
+    aiDraftMeta = payload;
+    generatedDraft = payload.questions || [];
+    const review = document.querySelector("#ai-studio-review");
+    if (!review) return;
+    review.innerHTML = `
+      <div class="ai-review-heading"><div><span class="eyebrow">مسودة محفوظة في هذه الجلسة</span><h2>راجع الأسئلة قبل إضافتها</h2><p>${generatedDraft.length} سؤالًا · ${e(payload.model || "")}</p></div><span class="badge badge-purple">تحتاج اعتمادك</span></div>
+      ${payload.sourceSummary ? '<div class="ai-source-summary"><b>ملخص ما فهمه من الدرس</b><p>'+e(payload.sourceSummary)+'</p></div>' : ""}
+      ${(payload.warnings||[]).map(w=>'<div class="notice">'+e(w)+'</div>').join("")}
+      ${generatedDraft.map((q,i)=>`
+        <article class="panel ai-question-card" data-ai-question="${i}">
+          <div class="admin-bar"><h3>السؤال ${i+1}</h3><label class="checkbox"><input type="checkbox" name="approved" ${q.approved ? "checked" : ""}>اعتماد هذا السؤال</label><span class="badge">${e(q.difficulty)}</span></div>
+          <div class="field"><label>نص السؤال</label><textarea name="question" rows="3">${e(q.text)}</textarea></div>
+          <div class="form-grid ai-options-grid">${q.options.map((o,j)=>'<div class="field"><label>الخيار '+["أ","ب","ج","د"][j]+'</label><input name="option'+j+'" value="'+e(o)+'"></div>').join("")}</div>
+          <div class="form-grid"><div class="field"><label>الإجابة الصحيحة</label><select name="correct">${q.options.map((o,j)=>'<option value="'+j+'" '+(j===q.correct?'selected':'')+'>'+["أ","ب","ج","د"][j]+'</option>').join("")}</select></div><div class="field"><label>مستوى السؤال</label><select name="difficulty">${["تأسيس","متوسط","متقدم"].map(x=>'<option '+(x===q.difficulty?'selected':'')+'>'+x+'</option>').join("")}</select></div></div>
+          <div class="field"><label>شرح الإجابة</label><textarea name="explanation" rows="3">${e(q.explanation)}</textarea></div>
+          <div class="field"><label>المهارة المستهدفة</label><input name="skill" value="${e(q.skill || payload.subject || "")}" disabled></div>
+        </article>`).join("")}
+      <div class="ai-review-actions"><button type="button" class="btn btn-primary" data-ai-save-draft>${icon("check")} حفظ الأسئلة المحددة بعد مراجعتها</button><button type="button" class="btn btn-outline" data-ai-discard>حذف المسودة</button></div>`;
+    const status = document.querySelector("#ai-studio-status");
+    if (status) status.textContent = "المسودة محفوظة في جلسة المتصفح. يمكنك الرجوع إليها بعد تحديث الصفحة ومتابعة المراجعة.";
+  }
+  function restoreAiDraft() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(aiDraftStorageKey) || "null");
+      const form = document.querySelector("#ai-studio-form");
+      if (!saved?.questions?.length || !form) return;
+      const section = form.elements.sectionId;
+      section.value = saved.sectionId || section.value;
+      const subjects = [...new Set((db.tracks || []).filter(t => t.sectionId === section.value).map(t => t.subject).filter(Boolean))];
+      form.elements.subject.innerHTML = subjects.map(v => '<option value="'+e(v)+'">'+e(v)+'</option>').join("");
+      form.elements.subject.value = subjects.includes(saved.subject) ? saved.subject : (subjects[0] || "");
+      form.elements.lessonTitle.value = saved.lessonTitle || "";
+      form.elements.count.value = saved.count || saved.questions.length;
+      form.elements.createTest.checked = saved.createTest !== false;
+      const label = document.querySelector("#ai-pdf-name");
+      if (label) label.textContent = "مسودة مستعادة من " + (saved.fileName || "ملف PDF") + " — لا تحتاج لإعادة رفع الملف";
+      renderAiDraft(saved);
+    } catch {}
+  }
   async function load() {
     try {
       if (tab === "overview") {
@@ -166,6 +232,7 @@ export function mountAdminLive(tab, toast, render) {
             <p class="muted" id="ai-studio-status" role="status" aria-live="polite">تأكد من ضبط اتصال OpenAI في تبويب المدرس الذكي.</p>
           </form>
           <section id="ai-studio-review" class="ai-studio-review" aria-live="polite"></section>`;
+        restoreAiDraft();
       }
       if (tab === "ai" || tab === "payment") {
         const s = await api("/api/admin/settings/" + tab);
@@ -444,7 +511,7 @@ export function mountAdminLive(tab, toast, render) {
         toast("تم إيقاف الاشتراك");
       }
       if (d.aiDiscard !== undefined) {
-        generatedDraft = [];
+        generatedDraft = []; aiDraftMeta = null; try { sessionStorage.removeItem(aiDraftStorageKey); } catch {}
         const review = document.querySelector("#ai-studio-review");
         if (review) review.innerHTML = "";
         toast("تم حذف مسودة الأسئلة.");
@@ -495,7 +562,7 @@ export function mountAdminLive(tab, toast, render) {
         try {
           await saveDb();
           await reloadContent();
-          generatedDraft = [];
+          generatedDraft = []; aiDraftMeta = null; try { sessionStorage.removeItem(aiDraftStorageKey); } catch {}
           toast("تمت إضافة " + created.length + " سؤالًا إلى بنك الأسئلة" + (createdTest ? " وإنشاء اختبار مسودة مخفي للمراجعة." : "."));
           await load();
         } catch (err) {
@@ -575,6 +642,7 @@ export function mountAdminLive(tab, toast, render) {
     }
   };
   const settingsDirty = (ev) => {
+    if (tab === "content-studio" && ev.target.closest("[data-ai-question]")) persistAiDraft();
     const broadcastForm = ev.target.closest("#broadcast-form");
     if (tab === "broadcasts" && broadcastForm && ["subject", "message"].includes(ev.target.name)) {
       delete broadcastForm.dataset.recipientCount;
@@ -672,23 +740,21 @@ export function mountAdminLive(tab, toast, render) {
             count: Number(values.count),
           },
         });
-        generatedDraft = result.questions || [];
-        const review = document.querySelector("#ai-studio-review");
-        review.innerHTML = `
-          <div class="ai-review-heading"><div><span class="eyebrow">مسودة غير منشورة</span><h2>راجع الأسئلة قبل إضافتها</h2><p>${generatedDraft.length} سؤالًا · ${e(result.model || "")}</p></div><span class="badge badge-purple">تحتاج اعتمادك</span></div>
-          ${result.sourceSummary ? '<div class="ai-source-summary"><b>ملخص ما فهمه من الدرس</b><p>'+e(result.sourceSummary)+'</p></div>' : ""}
-          ${(result.warnings||[]).map(w=>'<div class="notice">'+e(w)+'</div>').join("")}
-          ${generatedDraft.map((q,i)=>`
-            <article class="panel ai-question-card" data-ai-question="${i}">
-              <div class="admin-bar"><h3>السؤال ${i+1}</h3><label class="checkbox"><input type="checkbox" name="approved">اعتماد هذا السؤال</label><span class="badge">${e(q.difficulty)}</span></div>
-              <div class="field"><label>نص السؤال</label><textarea name="question" rows="3">${e(q.text)}</textarea></div>
-              <div class="form-grid ai-options-grid">${q.options.map((o,j)=>'<div class="field"><label>الخيار '+["أ","ب","ج","د"][j]+'</label><input name="option'+j+'" value="'+e(o)+'"></div>').join("")}</div>
-              <div class="form-grid"><div class="field"><label>الإجابة الصحيحة</label><select name="correct">${q.options.map((o,j)=>'<option value="'+j+'" '+(j===q.correct?'selected':'')+'>'+["أ","ب","ج","د"][j]+'</option>').join("")}</select></div><div class="field"><label>مستوى السؤال</label><select name="difficulty">${["تأسيس","متوسط","متقدم"].map(x=>'<option '+(x===q.difficulty?'selected':'')+'>'+x+'</option>').join("")}</select></div></div>
-              <div class="field"><label>شرح الإجابة</label><textarea name="explanation" rows="3">${e(q.explanation)}</textarea></div>
-              <div class="field"><label>المهارة المستهدفة</label><input name="skill" value="${e(q.skill || values.subject)}" disabled></div>
-            </article>`).join("")}
-          <div class="ai-review-actions"><button type="button" class="btn btn-primary" data-ai-save-draft>${icon("check")} حفظ الأسئلة المحددة بعد مراجعتها</button><button type="button" class="btn btn-outline" data-ai-discard>حذف المسودة</button></div>`;
-        status.textContent = "اكتمل التوليد. راجع النص والإجابات والشرح؛ لا شيء نُشر حتى الآن.";
+        aiDraftMeta = {
+          questions: result.questions || [],
+          sourceSummary: result.sourceSummary || "",
+          warnings: result.warnings || [],
+          model: result.model || "",
+          sectionId: values.sectionId,
+          subject: values.subject,
+          lessonTitle: values.lessonTitle || file.name,
+          count: Number(values.count),
+          createTest: !!form.elements.createTest.checked,
+          fileName: file.name
+        };
+        renderAiDraft(aiDraftMeta);
+        persistAiDraft();
+        status.textContent = "اكتمل التوليد. راجع النص والإجابات والشرح؛ المسودة محفوظة حتى تعود إليها. لا شيء نُشر حتى الآن.";
         toast("تم إنشاء مسودة الأسئلة للمراجعة.");
       }
       if (form.id === "broadcast-form") {
