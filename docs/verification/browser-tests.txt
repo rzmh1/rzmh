@@ -20,4 +20,7 @@ Running 12 tests using 1 worker
   ✓  11 tests/browser/app.spec.mjs:298:1 › all student and admin workspaces fit a mobile viewport and load real data (9.7s)
   ✓  12 tests/browser/app.spec.mjs:316:1 › authorized lesson PDF downloads, saves on device, opens offline and clears on logout (1.9s)
 
-  12 passed (36.1s)
+  12 passed (25.3s)
+
+
+GitHub Actions PR run #235: 12 passed, 0 failed.
