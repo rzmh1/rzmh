@@ -121,6 +121,11 @@ test('owner dashboard loads every tab and the local CodeMirror editor', async ({
     await expect(page.locator('#admin-content')).not.toContainText('جارٍ تحميل البيانات');
     await expect(page.locator('#admin-content')).not.toContainText('تعذر تحميل');
     if (tab === 'custom') await expect(page.locator('.cm-editor')).toHaveCount(3);
+    if (tab === 'content-studio') {
+      await expect(page.locator('#ai-studio-form')).toBeVisible();
+      await expect(page.locator('#ai-pdf-file')).toHaveAttribute('accept', 'application/pdf,.pdf');
+      await expect(page.locator('#ai-studio-form [name=createTest]')).toBeChecked();
+    }
   }
   await page.locator('[data-admin-tab=storefront]').click();
   await page.locator('input[name=supportEmail]').fill('support@example.test');
