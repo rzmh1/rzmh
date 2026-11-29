@@ -25,7 +25,7 @@ import {
   equal,
 } from "./security.mjs";
 import { checkout, handleStripeWebhook, testPayment } from "./payments.mjs";
-import { testAI, tutor } from "./ai.mjs";
+import { testAI, tutor, generateQuestionsFromPdf } from "./ai.mjs";
 import { storageService } from "./storage.mjs";
 import { frame, codeInput, saveCode } from "./custom.mjs";
 import { sendEmail, sendBatchEmails, verificationMessage, resetMessage } from "./email.mjs";
@@ -1334,6 +1334,12 @@ export function createApp(cfg = config()) {
         const s = store.setting(name),
           { secrets, ...pub } = s;
         store.saveSetting(name, { ...pub, connection: result }, secrets);
+        return send(result);
+      }
+      if (path === "/api/admin/ai/generate-questions" && method === "POST") {
+        rate("admin-ai-author:" + user.id, 8, 60 * 60 * 1000);
+        const input = await jsonBody(req, 12 * 1024 * 1024);
+        const result = await generateQuestionsFromPdf(store, user, input);
         return send(result);
       }
       if (path === "/api/admin/ai/usage" && method === "GET")
