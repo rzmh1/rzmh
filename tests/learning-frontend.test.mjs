@@ -135,24 +135,24 @@ test("onboarding screens submit independent answers, allow skipping, and choose 
       ["foundationStarted", "false"],
       ["foundationCompleted", "false"],
       ["selfLevel", "intermediate"],
-      ["targetScore", "95"],
       ["examDate", "2027-01-01"],
       ["hours", "2"],
       ["studyDays", "1"],
     ];
-    for (let i = 0; i < 8; i++) {
-      assert(root.innerHTML.includes(`خطوتك ${i + 1} من ٨`));
+    for (let i = 0; i < 7; i++) {
+      assert(root.innerHTML.includes(`خطوتك ${i + 1} من ٧`));
+      assert(!root.innerHTML.includes("الدرجة التي تطمح"));
       assert.equal((root.innerHTML.match(/<form /g) || []).length, 1);
       form.dataset.key = root.innerHTML.match(/data-key="([^"]+)"/)[1];
       form.values =
-        i === 7
+        i === 6
           ? [
               ["studyDays", "1"],
               ["studyDays", "3"],
               ["studyDays", "5"],
             ]
           : [answers[i]];
-      if (i === 4)
+      if (i === 3)
         await events.click({
           target: {
             closest: () => ({
@@ -202,7 +202,7 @@ test("onboarding screens submit independent answers, allow skipping, and choose 
     assert.equal(location.hash, "#/journey");
     assert.equal(
       requests.filter((r) => r.path === "/api/learning/profile").length,
-      8,
+      7,
     );
     assert.deepEqual(errors, []);
   } finally {
