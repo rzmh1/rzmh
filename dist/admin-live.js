@@ -137,7 +137,7 @@ export function mountAdminLive(tab, toast, render) {
       if (tab === "content-studio") {
         const sectionOptions = db.sections.map((s) => [s.id, s.title]);
         const firstSection = sectionOptions[0]?.[0] || "";
-        const subjectOptions = [...new Set(db.sections.flatMap((s) => s.subjects || []))];
+        const subjectOptions = [...new Set((db.tracks || []).filter((t) => t.sectionId === firstSection).map((t) => t.subject).filter(Boolean))];
         target.innerHTML = `
           <div class="ai-studio-head">
             <div><span class="eyebrow">استوديو رُزمة الذكي</span><h2>حوّل الدرس إلى بنك أسئلة</h2>
@@ -568,6 +568,11 @@ export function mountAdminLive(tab, toast, render) {
         "احفظ التغييرات أولًا، ثم اختبر الاتصال بالإعدادات المحفوظة.";
   };
   const change = (ev) => {
+    if (tab === "content-studio" && ev.target.name === "sectionId") {
+      const options = [...new Set((db.tracks || []).filter((t) => t.sectionId === ev.target.value).map((t) => t.subject).filter(Boolean))];
+      const subject = document.querySelector("#ai-studio-form [name=subject]");
+      if (subject) subject.innerHTML = options.map((v) => `<option value="${e(v)}">${e(v)}</option>`).join("");
+    }
     if (tab === "content-studio" && ev.target.id === "ai-pdf-file") {
       const file = ev.target.files?.[0];
       const label = document.querySelector("#ai-pdf-name");
