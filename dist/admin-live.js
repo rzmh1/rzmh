@@ -152,6 +152,7 @@ export function mountAdminLive(tab, toast, render) {
               ${field("lessonTitle","عنوان الدرس","", "text", 'maxlength="180" placeholder="مثال: النسب والتناسب"')}
               ${field("count","عدد الأسئلة المطلوبة",10,"number",'min="1" max="30" required')}
             </div>
+            ${check("createTest", "إنشاء اختبار مسودة تلقائيًا من هذه الأسئلة بعد اعتمادها", true)}
             <label class="ai-pdf-drop" for="ai-pdf-file">
               <span class="ai-pdf-icon">${icon("file-text")}</span>
               <strong>اختر ملف الدرس PDF</strong>
@@ -465,16 +466,38 @@ export function mountAdminLive(tab, toast, render) {
             trackId: (db.tracks || []).find((t) => t.sectionId === sectionId && t.subject === subject)?.id };
         });
         const previous = db.questions;
+        const previousTests = db.tests || [];
         db.questions = [...db.questions, ...created];
+        const createTest = document.querySelector("#ai-studio-form [name=createTest]")?.checked;
+        let createdTest = false;
+        if (createTest) {
+          const track = (db.tracks || []).find((t) => t.sectionId === sectionId && t.subject === subject);
+          db.tests = [...previousTests, {
+            id: crypto.randomUUID(),
+            title: "اختبار الدرس: " + (document.querySelector("#ai-studio-form [name=lessonTitle]")?.value.trim() || subject),
+            duration: Math.max(180, created.length * 90),
+            points: 1,
+            questionIds: created.map((q) => q.id),
+            access: "paid",
+            visible: false,
+            demo: false,
+            level: "intermediate",
+            trackIds: track ? [track.id] : [],
+            courseId: null,
+            topicId: null
+          }];
+          createdTest = true;
+        }
         b.disabled = true;
         try {
           await saveDb();
           await reloadContent();
           generatedDraft = [];
-          toast("تمت إضافة " + created.length + " سؤالًا إلى بنك الأسئلة.");
+          toast("تمت إضافة " + created.length + " سؤالًا إلى بنك الأسئلة" + (createdTest ? " وإنشاء اختبار مسودة مخفي للمراجعة." : "."));
           await load();
         } catch (err) {
           db.questions = previous;
+          db.tests = previousTests;
           throw err;
         } finally { b.disabled = false; }
         return;
