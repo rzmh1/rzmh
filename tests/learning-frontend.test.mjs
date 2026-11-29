@@ -130,6 +130,28 @@ test("onboarding screens submit independent answers, allow skipping, and choose 
     );
     for (let i = 0; i < 10 && !root.innerHTML.includes("welcome-form"); i++)
       await setImmediate();
+    await events.click({
+      target: {
+        closest: () => ({
+          hasAttribute: (k) => k === "data-welcome-skip-all",
+          dataset: {},
+        }),
+      },
+    });
+    assert.equal(profile.onboardingCompleted, true);
+    assert.equal(profile.onboardingStep, 7);
+    assert.equal(location.hash, "#/journey");
+    profile = {
+      onboardingStep: 0, sectionId: null, foundationStarted: null,
+      foundationCompleted: null, selfLevel: "unknown", targetScore: null,
+      examDate: null, dailyMinutes: null, studyDays: [],
+      aiContextConsent: false, onboardingCompleted: false,
+    };
+    location.hash = "#/welcome";
+    dispose();
+    dispose = mountLearning("welcome", null, (s) => errors.push(s), () => {});
+    for (let i = 0; i < 10 && !root.innerHTML.includes("welcome-form"); i++)
+      await setImmediate();
     const answers = [
       ["sectionId", "qudrat"],
       ["foundationStarted", "false"],
