@@ -121,6 +121,11 @@ test('owner dashboard loads every tab and the local CodeMirror editor', async ({
     await expect(page.locator('#admin-content')).not.toContainText('جارٍ تحميل البيانات');
     await expect(page.locator('#admin-content')).not.toContainText('تعذر تحميل');
     if (tab === 'custom') await expect(page.locator('.cm-editor')).toHaveCount(3);
+    if (tab === 'content-studio') {
+      await expect(page.locator('#ai-studio-form')).toBeVisible();
+      await expect(page.locator('#ai-pdf-file')).toHaveAttribute('accept', 'application/pdf,.pdf');
+      await expect(page.locator('#ai-studio-form [name=createTest]')).toBeChecked();
+    }
   }
   await page.locator('[data-admin-tab=storefront]').click();
   await page.locator('input[name=supportEmail]').fill('support@example.test');
@@ -136,7 +141,7 @@ test('subscribed student completes onboarding, saves choices and replans real co
   const failures = trackFailures(page);
   await login(page, app, 'student@example.test');
   await page.goto(`${app.url}/platform.html#/welcome`);
-  const keys = ['sectionId', 'foundationStarted', 'foundationCompleted', 'selfLevel', 'targetScore', 'examDate', 'dailyMinutes', 'studyDays'];
+  const keys = ['sectionId', 'foundationStarted', 'foundationCompleted', 'selfLevel', 'examDate', 'dailyMinutes', 'studyDays'];
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', key);
@@ -150,7 +155,6 @@ test('subscribed student completes onboarding, saves choices and replans real co
       await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', keys[i + 1]);
       continue;
     }
-    if (key === 'targetScore') await page.locator('input[name=targetScore]').fill('90');
     if (key === 'examDate') await page.locator('input[name=examDate]').fill('2027-01-15');
     if (key === 'dailyMinutes') {
       await page.locator('input[name=hours][value="2"]').check();
@@ -177,6 +181,7 @@ test('subscribed student completes onboarding, saves choices and replans real co
     await expect(page.locator('#main')).not.toContainText('تعذر الاتصال');
   }
   await page.goto(`${app.url}/platform.html#/learning-settings`);
+  await expect(page.locator('#learning-settings input[name=targetScore]')).toHaveCount(0);
   await page.locator('#learning-settings input[name=hours]').fill('3');
   await page.locator('#learning-settings button[type=submit]').click();
   await expect(page).toHaveURL((url) => url.hash === "#/journey");

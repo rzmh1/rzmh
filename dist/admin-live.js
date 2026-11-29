@@ -1,5 +1,5 @@
 import { api, account } from "./api.js";
-import { db, escape as e, money, reloadContent } from "./data.js";
+import { db, escape as e, money, reloadContent, saveDb } from "./data.js";
 import { icon, notice, empty } from "./ui.js";
 const field = (name, title, value = "", type = "text", extra = "") =>
   `<div class="field"><label for="a-${name}">${title}</label><input id="a-${name}" name="${name}" type="${type}" value="${e(value ?? "")}" ${extra}></div>`;
@@ -12,6 +12,7 @@ const table = (heads, rows) =>
 const date = (value) => (value ? new Date(value).toLocaleString("ar-SA") : "—");
 export function mountAdminLive(tab, toast, render) {
   let disposed = false,
+    generatedDraft = [],
     timer,
     editors = {},
     draft = { scope: "home", html: "", css: "", js: "", height: 400 },
@@ -44,7 +45,7 @@ export function mountAdminLive(tab, toast, render) {
           )
           .join(
             "",
-          )}</div><h3 class="spaced">آخر عمليات الدفع</h3>${payments(s.payments)}`;
+          )}</div><h3 class="spaced">آخر عمليات الدفع</h3>${payments(s.payments)}<div class="admin-quick-actions spaced"><div><span class="eyebrow">اختصارات الإدارة</span><h3>أنجز أهم المهام من هنا</h3><p class="muted">بدل التنقل بين الأقسام للعثور على الإجراء المناسب.</p></div><div class="admin-quick-grid"><button class="btn btn-primary" data-admin-tab="content-studio">إنشاء أسئلة من PDF</button><button class="btn btn-outline" data-admin-tab="courses">إضافة دورة أو درس</button><button class="btn btn-outline" data-admin-tab="questions">إدارة بنك الأسئلة</button><button class="btn btn-outline" data-admin-tab="tests">إنشاء اختبار</button><button class="btn btn-outline" data-admin-tab="uploads">رفع فيديو أو ملف</button><button class="btn btn-outline" data-admin-tab="students">إدارة الطلاب</button></div></div>`;
       }
       if (tab === "students") {
         const users = await api(
@@ -132,6 +133,37 @@ export function mountAdminLive(tab, toast, render) {
           const item = policies[key] || { title: label, content: "", published: false };
           return `<form id="policy-form" data-policy-key="${key}" class="panel policy-admin-card"><h3>${label}</h3><div class="field"><label>عنوان الصفحة</label><input name="title" maxlength="100" required value="${e(item.title)}"></div><div class="field"><label>نص السياسة</label><textarea name="content" rows="12" maxlength="12000" required placeholder="اكتب السياسة هنا...">${e(item.content)}</textarea></div>${check("published", "نشر هذه السياسة للزوار", item.published)}<button class="btn btn-primary" type="submit">حفظ ${label}</button></form>`;
         }).join("")}</div>`;
+      }
+      if (tab === "content-studio") {
+        const sectionOptions = db.sections.map((s) => [s.id, s.title]);
+        const firstSection = sectionOptions[0]?.[0] || "";
+        const subjectOptions = [...new Set((db.tracks || []).filter((t) => t.sectionId === firstSection).map((t) => t.subject).filter(Boolean))];
+        target.innerHTML = `
+          <div class="ai-studio-head">
+            <div><span class="eyebrow">استوديو رُزمة الذكي</span><h2>حوّل الدرس إلى بنك أسئلة</h2>
+              <p>ارفع ملف الدرس مرة واحدة. يستخرج الذكاء الاصطناعي المفاهيم ويقترح أسئلة أصلية مع أربعة خيارات وإجابة وشرح، ثم تراجعها قبل إضافتها.</p></div>
+            <span class="ai-studio-icon">${icon("spark")}</span>
+          </div>
+          ${notice("الملف يُرسل إلى OpenAI لمعالجته ثم يُحذف من مساحة ملفات المزود بعد التوليد. لا يُنشر أي سؤال تلقائيًا. راجع دقة كل إجابة وحقوق استخدام المصدر قبل الحفظ.", "lock")}
+          <form id="ai-studio-form" class="panel ai-studio-form">
+            <div class="form-grid">
+              ${select("sectionId","الاختبار / القسم",sectionOptions,firstSection)}
+              ${select("subject","المادة",subjectOptions.map(x=>[x,x]),subjectOptions[0]||"")}
+              ${field("lessonTitle","عنوان الدرس","", "text", 'maxlength="180" placeholder="مثال: النسب والتناسب"')}
+              ${field("count","عدد الأسئلة المطلوبة",10,"number",'min="1" max="30" required')}
+            </div>
+            ${check("createTest", "إنشاء اختبار مسودة تلقائيًا من هذه الأسئلة بعد اعتمادها", true)}
+            <label class="ai-pdf-drop" for="ai-pdf-file">
+              <span class="ai-pdf-icon">${icon("file-text")}</span>
+              <strong>اختر ملف الدرس PDF</strong>
+              <span>حتى ٨ ميجابايت · ملف واحد في كل مرة</span>
+              <input id="ai-pdf-file" name="file" type="file" accept="application/pdf,.pdf" required>
+              <small id="ai-pdf-name">لم يتم اختيار ملف بعد</small>
+            </label>
+            <div class="modal-actions"><button class="btn btn-primary" type="submit" id="ai-generate-btn">${icon("spark")} أنشئ الأسئلة بالذكاء الاصطناعي</button></div>
+            <p class="muted" id="ai-studio-status" role="status" aria-live="polite">تأكد من ضبط اتصال OpenAI في تبويب المدرس الذكي.</p>
+          </form>
+          <section id="ai-studio-review" class="ai-studio-review" aria-live="polite"></section>`;
       }
       if (tab === "ai" || tab === "payment") {
         const s = await api("/api/admin/settings/" + tab);
@@ -408,6 +440,68 @@ export function mountAdminLive(tab, toast, render) {
         await load();
         toast("تم إيقاف الاشتراك");
       }
+      if (d.aiDiscard !== undefined) {
+        generatedDraft = [];
+        const review = document.querySelector("#ai-studio-review");
+        if (review) review.innerHTML = "";
+        toast("تم حذف مسودة الأسئلة.");
+        return;
+      }
+      if (d.aiSaveDraft !== undefined) {
+        const cards = [...document.querySelectorAll("[data-ai-question]")];
+        if (!cards.length) throw Error("لا توجد أسئلة للمراجعة والحفظ.");
+        const sectionId = document.querySelector("#ai-studio-form [name=sectionId]")?.value;
+        const subject = document.querySelector("#ai-studio-form [name=subject]")?.value;
+        if (!db.sections.some((s) => s.id === sectionId) || !subject)
+          throw Error("حدد القسم والمادة أولًا.");
+        const created = cards.map((card) => {
+          const options = [0,1,2,3].map((i) => card.querySelector('[name="option'+i+'"]')?.value.trim() || "");
+          const correct = Number(card.querySelector('[name="correct"]')?.value);
+          const text = card.querySelector('[name="question"]')?.value.trim() || "";
+          const explanation = card.querySelector('[name="explanation"]')?.value.trim() || "";
+          if (text.length < 8 || options.some((x) => !x) || !explanation || !Number.isInteger(correct) || correct < 0 || correct > 3)
+            throw Error("أكمل نص السؤال والاختيارات الأربعة والإجابة والشرح قبل الحفظ.");
+          return { id: crypto.randomUUID(), sectionId, subject, text, options, correct, explanation,
+            difficulty: card.querySelector('[name="difficulty"]')?.value || "متوسط",
+            trackId: (db.tracks || []).find((t) => t.sectionId === sectionId && t.subject === subject)?.id };
+        });
+        const previous = db.questions;
+        const previousTests = db.tests || [];
+        db.questions = [...db.questions, ...created];
+        const createTest = document.querySelector("#ai-studio-form [name=createTest]")?.checked;
+        let createdTest = false;
+        if (createTest) {
+          const track = (db.tracks || []).find((t) => t.sectionId === sectionId && t.subject === subject);
+          db.tests = [...previousTests, {
+            id: crypto.randomUUID(),
+            title: "اختبار الدرس: " + (document.querySelector("#ai-studio-form [name=lessonTitle]")?.value.trim() || subject),
+            duration: Math.max(180, created.length * 90),
+            points: 1,
+            questionIds: created.map((q) => q.id),
+            access: "paid",
+            visible: false,
+            demo: false,
+            level: "general",
+            trackIds: track ? [track.id] : [],
+            courseId: null,
+            topicId: null
+          }];
+          createdTest = true;
+        }
+        b.disabled = true;
+        try {
+          await saveDb();
+          await reloadContent();
+          generatedDraft = [];
+          toast("تمت إضافة " + created.length + " سؤالًا إلى بنك الأسئلة" + (createdTest ? " وإنشاء اختبار مسودة مخفي للمراجعة." : "."));
+          await load();
+        } catch (err) {
+          db.questions = previous;
+          db.tests = previousTests;
+          throw err;
+        } finally { b.disabled = false; }
+        return;
+      }
       if (d.testConnection) {
         b.disabled = true;
         document.querySelector("#settings-status").textContent =
@@ -497,6 +591,17 @@ export function mountAdminLive(tab, toast, render) {
         "احفظ التغييرات أولًا، ثم اختبر الاتصال بالإعدادات المحفوظة.";
   };
   const change = (ev) => {
+    if (tab === "content-studio" && ev.target.name === "sectionId") {
+      const options = [...new Set((db.tracks || []).filter((t) => t.sectionId === ev.target.value).map((t) => t.subject).filter(Boolean))];
+      const subject = document.querySelector("#ai-studio-form [name=subject]");
+      if (subject) subject.innerHTML = options.map((v) => `<option value="${e(v)}">${e(v)}</option>`).join("");
+    }
+    if (tab === "content-studio" && ev.target.id === "ai-pdf-file") {
+      const file = ev.target.files?.[0];
+      const label = document.querySelector("#ai-pdf-name");
+      if (label) label.textContent = file ? file.name + " · " + (file.size / 1048576).toFixed(2) + " MB" : "لم يتم اختيار ملف بعد";
+    }
+
     if (tab === "broadcasts" && ev.target.closest("#broadcast-form") && ["subject", "message", "serviceOnly"].includes(ev.target.name)) {
       const form = document.querySelector("#broadcast-form");
       delete form.dataset.recipientCount;
@@ -529,6 +634,52 @@ export function mountAdminLive(tab, toast, render) {
     button.disabled = true;
     try {
       const values = Object.fromEntries(new FormData(form));
+      if (form.id === "ai-studio-form") {
+        const file = form.elements.file.files[0];
+        if (!file) throw Error("اختر ملف PDF للدرس.");
+        if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf"))
+          throw Error("الملف يجب أن يكون بصيغة PDF.");
+        if (file.size > 8 * 1024 * 1024) throw Error("حجم الملف أكبر من ٨ ميجابايت.");
+        const status = document.querySelector("#ai-studio-status");
+        status.textContent = "جارٍ قراءة الملف وإرساله بأمان للمعالجة…";
+        const reader = new FileReader();
+        const dataUrl = await new Promise((resolve, reject) => {
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(Error("تعذر قراءة ملف PDF من جهازك."));
+          reader.readAsDataURL(file);
+        });
+        status.textContent = "يحلل الذكاء الاصطناعي محتوى الدرس ويكتب أسئلة أصلية…";
+        const result = await api("/api/admin/ai/generate-questions", {
+          method: "POST",
+          body: {
+            name: file.name,
+            mimeType: "application/pdf",
+            data: String(dataUrl).split(",")[1],
+            sectionId: values.sectionId,
+            subject: values.subject,
+            lessonTitle: values.lessonTitle || file.name,
+            count: Number(values.count),
+          },
+        });
+        generatedDraft = result.questions || [];
+        const review = document.querySelector("#ai-studio-review");
+        review.innerHTML = `
+          <div class="ai-review-heading"><div><span class="eyebrow">مسودة غير منشورة</span><h2>راجع الأسئلة قبل إضافتها</h2><p>${generatedDraft.length} سؤالًا · ${e(result.model || "")}</p></div><span class="badge badge-purple">تحتاج اعتمادك</span></div>
+          ${result.sourceSummary ? '<div class="ai-source-summary"><b>ملخص ما فهمه من الدرس</b><p>'+e(result.sourceSummary)+'</p></div>' : ""}
+          ${(result.warnings||[]).map(w=>'<div class="notice">'+e(w)+'</div>').join("")}
+          ${generatedDraft.map((q,i)=>`
+            <article class="panel ai-question-card" data-ai-question="${i}">
+              <div class="admin-bar"><h3>السؤال ${i+1}</h3><span class="badge">${e(q.difficulty)}</span></div>
+              <div class="field"><label>نص السؤال</label><textarea name="question" rows="3">${e(q.text)}</textarea></div>
+              <div class="form-grid ai-options-grid">${q.options.map((o,j)=>'<div class="field"><label>الخيار '+["أ","ب","ج","د"][j]+'</label><input name="option'+j+'" value="'+e(o)+'"></div>').join("")}</div>
+              <div class="form-grid"><div class="field"><label>الإجابة الصحيحة</label><select name="correct">${q.options.map((o,j)=>'<option value="'+j+'" '+(j===q.correct?'selected':'')+'>'+["أ","ب","ج","د"][j]+'</option>').join("")}</select></div><div class="field"><label>مستوى السؤال</label><select name="difficulty">${["تأسيس","متوسط","متقدم"].map(x=>'<option '+(x===q.difficulty?'selected':'')+'>'+x+'</option>').join("")}</select></div></div>
+              <div class="field"><label>شرح الإجابة</label><textarea name="explanation" rows="3">${e(q.explanation)}</textarea></div>
+              <div class="field"><label>المهارة المستهدفة</label><input name="skill" value="${e(q.skill || values.subject)}" disabled></div>
+            </article>`).join("")}
+          <div class="ai-review-actions"><button type="button" class="btn btn-primary" data-ai-save-draft>${icon("check")} اعتماد وإضافة ${generatedDraft.length} سؤالًا إلى بنك الأسئلة</button><button type="button" class="btn btn-outline" data-ai-discard>حذف المسودة</button></div>`;
+        status.textContent = "اكتمل التوليد. راجع النص والإجابات والشرح؛ لا شيء نُشر حتى الآن.";
+        toast("تم إنشاء مسودة الأسئلة للمراجعة.");
+      }
       if (form.id === "broadcast-form") {
         const recipientCount = Number(form.dataset.recipientCount);
         if (!recipientCount)
