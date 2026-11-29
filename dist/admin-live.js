@@ -1,3 +1,4 @@
+import { dailyAdminMarkup, dailyAdminClick } from "./daily-admin.js";
 import { api, account } from "./api.js";
 import { db, escape as e, money, reloadContent, saveDb } from "./data.js";
 import { icon, notice, empty } from "./ui.js";
@@ -61,7 +62,7 @@ export function mountAdminLive(tab, toast, render) {
           users
             .map(
               (u) =>
-                `<details class="user-detail"><summary><div><b>${e(u.name)}</b><small>${e(u.email)}</small></div><span>${u.subscriptions.some((s) => s.status === "active" && s.end_at > new Date().toISOString()) ? "اشتراك نشط" : "بدون اشتراك نشط"}</span>${icon("down")}</summary><div class="user-detail-content"><h3>الاشتراكات</h3><button class="btn btn-light btn-sm" data-student-progress="${u.id}">عرض خطة الطالب وتقدمه</button>${table(
+                `<details class="user-detail"><summary><div><b>${e(u.name)}</b><small>${e(u.email)}</small></div><span>${u.subscriptions.some((s) => s.status === "active" && s.end_at > new Date().toISOString()) ? "اشتراك نشط" : "بدون اشتراك نشط"}</span>${icon("down")}</summary><div class="user-detail-content"><form class="manage-account form-grid" data-user="${e(u.id)}"><div class="field"><label>صلاحية الحساب</label><select name="role"><option value="student" ${u.role==='student'?'selected':''}>طالب</option><option value="admin" ${u.role==='admin'?'selected':''}>مدير</option></select></div><label class="checkbox"><input name="disabled" type="checkbox" ${u.disabled?'checked':''}>تعطيل الحساب</label><div class="field"><label>كلمة مرور الإدارة لتأكيد التغيير</label><input name="password" type="password" autocomplete="current-password" required></div><button class="btn btn-outline" type="submit">حفظ صلاحيات الحساب</button></form><h3>الاشتراكات</h3><button class="btn btn-light btn-sm" data-student-progress="${u.id}">عرض خطة الطالب وتقدمه</button>${table(
                   ["الباقة", "البداية", "النهاية", "الحالة", ""],
                   u.subscriptions.map(
                     (s) =>
@@ -83,6 +84,7 @@ export function mountAdminLive(tab, toast, render) {
       }
       if (tab === "leaks") {
         const reports = await api("/api/admin/leaks");
+        const dailyMarkup = await dailyAdminMarkup();
         if (disposed) return;
         const labels = {
           pending: "بانتظار المراجعة",
@@ -92,7 +94,7 @@ export function mountAdminLive(tab, toast, render) {
           hidden: "مخفي",
         };
         target.innerHTML =
-          "<h2>مراجعة إفادات الطلاب</h2>" +
+          dailyMarkup + "<h2>الأرشيف السابق للإفادات</h2>" +
           notice("لا تُنشر الإفادة إلا بعد مراجعة الحقوق والخصوصية وصياغة عنوان ووصف عام منقّح. لا تعتمد نصًا حرفيًا أو صورة لسؤال سري.") +
           (reports.length
             ? reports.map((r) => `<article class="panel spaced" data-leak-card="${e(r.id)}"><div class="admin-bar"><div><h3>${e(r.topic)}</h3><small>${e(r.submitter || "حساب محذوف")} · ${date(r.created_at)} · ${e(r.track)} / ${e(r.subject)}</small></div><span class="badge ${r.status === "approved" ? "badge-purple" : ""}">${e(labels[r.status] || r.status)}</span></div><p>${e(r.description)}</p><div class="smalltext">تاريخ التجربة: ${e(r.exam_date || "غير محدد")} · بلاغات: ${r.report_count}</div><div class="form-grid spaced"><div class="field"><label>العنوان العام بعد إزالة أي بيانات شخصية</label><input data-leak-topic value="${e(r.public_topic || r.topic)}" maxlength="100"></div><div class="field"><label>الوصف العام المنقّح قبل النشر</label><textarea data-leak-description maxlength="1200">${e(r.public_description || r.description)}</textarea></div><div class="field"><label>ملاحظة داخلية (اختياري)</label><input data-leak-note value="${e(r.review_note || "")}" maxlength="500"></div></div><div class="table-actions"><button class="btn btn-primary btn-sm" data-leak-review="${e(r.id)}" data-status="approved" ${r.rights_confirmed ? "" : "disabled"}>اعتماد ونشر</button><button class="btn btn-outline btn-sm" data-leak-review="${e(r.id)}" data-status="needs_changes">طلب تعديل</button><button class="btn btn-outline btn-sm danger" data-leak-review="${e(r.id)}" data-status="rejected">رفض</button><button class="btn btn-ghost btn-sm" data-leak-review="${e(r.id)}" data-status="hidden">إخفاء</button></div>${r.rights_confirmed ? "" : '<p class="danger smalltext">لم يؤكد المرسل شروط الحقوق؛ لا يمكن اعتماد المشاركة.</p>'}</article>`).join("")
@@ -370,6 +372,7 @@ export function mountAdminLive(tab, toast, render) {
         }
         return;
       }
+      if (await dailyAdminClick(b,toast,load)) return;
       if (d.leakReview) {
         const card = b.closest("[data-leak-card]");
         if (!card) return;
@@ -448,8 +451,8 @@ export function mountAdminLive(tab, toast, render) {
         return;
       }
       if (d.aiSaveDraft !== undefined) {
-        const cards = [...document.querySelectorAll("[data-ai-question]")];
-        if (!cards.length) throw Error("لا توجد أسئلة للمراجعة والحفظ.");
+        const cards = [...document.querySelectorAll("[data-ai-question]")].filter(card=>card.querySelector("[name=approved]")?.checked);
+        if (!cards.length) throw Error("حدد الأسئلة التي تعتمدها أولًا.");
         const sectionId = document.querySelector("#ai-studio-form [name=sectionId]")?.value;
         const subject = document.querySelector("#ai-studio-form [name=subject]")?.value;
         if (!db.sections.some((s) => s.id === sectionId) || !subject)
@@ -625,8 +628,8 @@ export function mountAdminLive(tab, toast, render) {
   const submit = async (ev) => {
     const form = ev.target;
     if (
-      !["settings-form", "upload-form", "user-search", "broadcast-form", "policy-form"].includes(form.id) &&
-      !form.matches(".grant-sub")
+      !["settings-form", "upload-form", "user-search", "broadcast-form", "policy-form", "ai-studio-form", "leak-day-form"].includes(form.id) &&
+      !form.matches(".grant-sub,.manage-account")
     )
       return;
     ev.preventDefault();
@@ -634,6 +637,14 @@ export function mountAdminLive(tab, toast, render) {
     button.disabled = true;
     try {
       const values = Object.fromEntries(new FormData(form));
+      if (form.matches('.manage-account')) {
+        await api('/api/admin/users/'+form.dataset.user,{method:'PATCH',body:{role:values.role,disabled:form.elements.disabled.checked,password:values.password}});
+        toast('حُفظت الصلاحيات وأُلغيت جلسات الحساب السابقة');await load();
+      }
+      if (form.id === "leak-day-form") {
+        await api('/api/admin/leak-days',{method:'POST',body:{...values,published:form.elements.published.checked}});
+        await load();toast('حُفظ يوم التسريبات');
+      }
       if (form.id === "ai-studio-form") {
         const file = form.elements.file.files[0];
         if (!file) throw Error("اختر ملف PDF للدرس.");
@@ -669,14 +680,14 @@ export function mountAdminLive(tab, toast, render) {
           ${(result.warnings||[]).map(w=>'<div class="notice">'+e(w)+'</div>').join("")}
           ${generatedDraft.map((q,i)=>`
             <article class="panel ai-question-card" data-ai-question="${i}">
-              <div class="admin-bar"><h3>السؤال ${i+1}</h3><span class="badge">${e(q.difficulty)}</span></div>
+              <div class="admin-bar"><h3>السؤال ${i+1}</h3><label class="checkbox"><input type="checkbox" name="approved">اعتماد هذا السؤال</label><span class="badge">${e(q.difficulty)}</span></div>
               <div class="field"><label>نص السؤال</label><textarea name="question" rows="3">${e(q.text)}</textarea></div>
               <div class="form-grid ai-options-grid">${q.options.map((o,j)=>'<div class="field"><label>الخيار '+["أ","ب","ج","د"][j]+'</label><input name="option'+j+'" value="'+e(o)+'"></div>').join("")}</div>
               <div class="form-grid"><div class="field"><label>الإجابة الصحيحة</label><select name="correct">${q.options.map((o,j)=>'<option value="'+j+'" '+(j===q.correct?'selected':'')+'>'+["أ","ب","ج","د"][j]+'</option>').join("")}</select></div><div class="field"><label>مستوى السؤال</label><select name="difficulty">${["تأسيس","متوسط","متقدم"].map(x=>'<option '+(x===q.difficulty?'selected':'')+'>'+x+'</option>').join("")}</select></div></div>
               <div class="field"><label>شرح الإجابة</label><textarea name="explanation" rows="3">${e(q.explanation)}</textarea></div>
               <div class="field"><label>المهارة المستهدفة</label><input name="skill" value="${e(q.skill || values.subject)}" disabled></div>
             </article>`).join("")}
-          <div class="ai-review-actions"><button type="button" class="btn btn-primary" data-ai-save-draft>${icon("check")} اعتماد وإضافة ${generatedDraft.length} سؤالًا إلى بنك الأسئلة</button><button type="button" class="btn btn-outline" data-ai-discard>حذف المسودة</button></div>`;
+          <div class="ai-review-actions"><button type="button" class="btn btn-primary" data-ai-save-draft>${icon("check")} حفظ الأسئلة المحددة بعد مراجعتها</button><button type="button" class="btn btn-outline" data-ai-discard>حذف المسودة</button></div>`;
         status.textContent = "اكتمل التوليد. راجع النص والإجابات والشرح؛ لا شيء نُشر حتى الآن.";
         toast("تم إنشاء مسودة الأسئلة للمراجعة.");
       }

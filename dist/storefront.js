@@ -324,3 +324,22 @@ export function mountStorefront() {
     document.removeEventListener("keydown", keydown);
   };
 }
+
+export function storefrontSection(c) {
+  const config = storeConfig(db);
+  const parts = {
+    exams: (c) =>
+      `<section class="route-section" id="exams"><div class="container">${heading(c)}<div class="section-grid">${visibleSections().map(sectionCard).join("")}</div></div></section>`,
+    qudrat: quantityDoors,
+    stages: (c) =>
+      `<section class="store-stage-section" id="stages"><div class="container">${heading(c)}${stageComparison()}<div class="stage-comparison-note">${icon("user")} يمكنك اختيار مدرس للتأسيس وآخر للتدريب، في كل مسار.</div></div></section>`,
+    catalog: (c) => catalogShowcase(heading(c)),
+    features: (c) => featureBento(heading(c)),
+    updates: (c) => dailyUpdates({ copy: c }),
+    pricing: () => subscriptionSection(),
+    start: startSection,
+    faq: (c) =>
+      `<section class="storefront-faq" id="faq"><div class="container">${heading(c)}<div class="storefront-faq-list">${config.faq.map(([q, a]) => `<details><summary>${e(q)}${icon("plus")}</summary><p>${e(a)}</p></details>`).join("")}</div></div></section>`,
+  };
+  return parts[c.id]?.(c) || "";
+}

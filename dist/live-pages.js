@@ -124,6 +124,17 @@ export function mountTutor(toast) {
     penSize = document.querySelector("#tutor-pen-size");
   let strokes = [], activeStroke = null, hasDrawing = false, baseImage = null, imageLoading = Promise.resolve(), drawTool = "pen";
   const ctx = canvas?.getContext("2d");
+  const pendingImage = sessionStorage.getItem('ruzmah-pending-tutor-image');
+  if (pendingImage && /^data:image\/png;base64,/.test(pendingImage)) {
+    sessionStorage.removeItem('ruzmah-pending-tutor-image');
+    imageLoading = new Promise((resolve,reject)=>{
+      const image = new Image();
+      image.onload=()=>{baseImage=image;hasDrawing=true;paintDrawing();document.querySelector('#tutor-file-name').textContent='قصاصة جاهزة — أضف سؤالك ثم أرسل';resolve();};
+      image.onerror=()=>reject(Error('تعذرت قراءة القصاصة'));image.src=pendingImage;
+    });
+    imageLoading.catch(err=>toast(err.message));
+  }
+
   const renderMessage = (item) => message(item.role, item.content) + (item.role === "assistant" ? teacherBoardMarkup(item.content) : "");
   const drawTeacherDiagrams = (root = chat) => {
     for (const board of root.querySelectorAll("canvas[data-teacher-diagram]")) {

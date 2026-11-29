@@ -1,0 +1,13 @@
+
+> ruzmah@3.1.0 test:browser
+> playwright test --grep public RTL
+
+
+Running 2 tests using 1 worker
+
+(node:11219) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/browser/app.spec.mjs:59:3 › public RTL pages render without missing resources at 1440px (2.8s)
+  ✓  2 tests/browser/app.spec.mjs:59:3 › public RTL pages render without missing resources at 390px (1.8s)
+
+  2 passed (5.9s)

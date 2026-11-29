@@ -225,7 +225,7 @@ test("onboarding screens submit independent answers, allow skipping, and choose 
     assert.equal(location.hash, "#/journey");
     assert.equal(
       requests.filter((r) => r.path === "/api/learning/profile").length,
-      7,
+      8,
     );
     assert.deepEqual(errors, []);
   } finally {

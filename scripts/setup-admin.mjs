@@ -29,6 +29,7 @@ try {
   const password = process.env.ADMIN_PASSWORD || (await rl.question(""));
   muted = false;
   process.stdout.write("\n");
+  if (password.length < 12) throw Error("Admin password must contain at least 12 characters");
   const hashed = await passwordHash(password);
   const store = openDatabase(config());
   const existing = store.db
@@ -50,7 +51,7 @@ try {
   store.audit(existing?.id || null, "admin.provision", mail);
   store.close();
   console.log(
-    "Admin account is ready. Open /#/login and sign in; then /#/admin. No default password exists.",
+    "Admin account is ready. Open /#/admin-login and sign in; then /#/admin. No default password exists.",
   );
 } catch (err) {
   console.error(err.message);
