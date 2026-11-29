@@ -45,7 +45,7 @@ export function mountAdminLive(tab, toast, render) {
           )
           .join(
             "",
-          )}</div><h3 class="spaced">آخر عمليات الدفع</h3>${payments(s.payments)}`;
+          )}</div><h3 class="spaced">آخر عمليات الدفع</h3>${payments(s.payments)}<div class="admin-quick-actions spaced"><div><span class="eyebrow">اختصارات الإدارة</span><h3>أنجز أهم المهام من هنا</h3><p class="muted">بدل التنقل بين الأقسام للعثور على الإجراء المناسب.</p></div><div class="admin-quick-grid"><button class="btn btn-primary" data-admin-tab="content-studio">إنشاء أسئلة من PDF</button><button class="btn btn-outline" data-admin-tab="courses">إضافة دورة أو درس</button><button class="btn btn-outline" data-admin-tab="questions">إدارة بنك الأسئلة</button><button class="btn btn-outline" data-admin-tab="tests">إنشاء اختبار</button><button class="btn btn-outline" data-admin-tab="uploads">رفع فيديو أو ملف</button><button class="btn btn-outline" data-admin-tab="students">إدارة الطلاب</button></div></div>`;
       }
       if (tab === "students") {
         const users = await api(
