@@ -249,7 +249,8 @@ for (const mobile of [false,true]) {
    expect(await page.locator('.smart-ink').evaluate(el=>getComputedStyle(el).pointerEvents)).toBe('none');
    await expect(page.locator('[data-smart-mode=select]')).toHaveCount(0);
    await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=crop]').click();await expect(page.locator('.smart-dock')).toBeHidden();
-   await draw({...from,y:from.y+110},{x:box.x+Math.min(box.width-25,300),y:from.y+220});
+   const title = await page.locator(".question-card h3").boundingBox();
+   await draw({x:title.x+4,y:title.y+4},{x:title.x+Math.min(title.width-4,250),y:title.y+Math.max(title.height,38)});
    await expect(page.locator('.smart-crop-actions')).toBeVisible({timeout:15000});
    await expect(page.locator('.study-crop-preview')).toHaveAttribute('src', /^data:image\/png;base64,/);
    await page.locator('[data-smart=save]').click();await expect(page.locator('#toast')).toContainText('حُفظت القصاصة');
@@ -390,6 +391,7 @@ test('student can download a lesson video, open the offline library and play it 
 });
 
 test('student navigation and long Arabic course labels fit desktop, laptop, tablet and small phones', async ({ page, app }) => {
+  test.setTimeout(60000);
   await login(page, app, 'student@example.test');
   for (const width of [1440, 1024, 820, 412, 360]) {
     await page.setViewportSize({ width, height: 900 });

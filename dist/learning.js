@@ -169,7 +169,7 @@ export function mountLearning(kind, id, toast, rerender) {
       <div class="welcome-answers">${body}</div><p id="learning-form-error" class="form-error" role="alert"></p>
       <div class="welcome-actions"><button type="button" class="btn btn-outline" data-welcome-back ${step === 0 ? "disabled" : ""}>رجوع</button>
         ${key === "foundation" || key === "training" ? '<button type="button" class="btn btn-ghost" data-welcome-skip>تخطّي</button>' : ""}
-        ${auto ? "" : `<button type="submit" class="btn btn-primary">${key === "summary" ? "اعتمد الخطة" : "التالي"}</button>`}
+        ${auto && !draft[key] ? "" : `<button type="submit" class="btn btn-primary">${key === "summary" ? "اعتمد الخطة" : "التالي"}</button>`}
       </div></form></section>`;
     target.querySelector("h2").focus({ preventScroll: true });
   }
@@ -337,9 +337,6 @@ export function mountLearning(kind, id, toast, rerender) {
       pendingToday = dayTasks.filter(
         (t) => t.status !== "completed" && t.kind !== "break",
       ),
-      next = pendingToday.find((t) => taskLink(t)) || extra.find((t) => taskLink(t)),
-      nextLink = next ? taskLink(next) : null,
-      pct = (v) => (v === null || v === undefined ? "—" : v + "٪"),
       ring = (v) =>
         `<span class="ring" style="--p:${Number(v) || 0}"><b>${v === null || v === undefined ? "—" : v}</b></span>`;
     const upcoming = dates.filter(d => d > day);
@@ -370,7 +367,7 @@ ${upcoming.length ? `<section class="dash-card"><div class="dash-card-head"><h2>
 <section class="dash-card"><div class="dash-card-head"><h2>دوراتي</h2><a class="dash-link" href="#/courses">عرض الكل</a></div>${p.courses.map((c) => `<a class="course-row" href="#/study-course/${c.id}"><span class="course-row-title">${e(c.title)}</span><small>${c.watchedLessons}/${c.lessons} دروس</small><div class="progress-track"><span style="width:${c.percent || 0}%"></span></div></a>`).join("") || `<p class="dash-empty">لم تختر دورات بعد.</p>`}</section>
 <section class="dash-card"><div class="dash-card-head"><h2>دقة إجاباتي</h2><a class="dash-link" href="#/tests">اختبار</a></div>${p.mastery.map((m) => `<div class="mastery-row"><div><strong>${e(catalog.tracks.find((t) => t.id === m.trackId)?.title || m.trackId)}</strong><small>${m.correct} من ${m.total} سؤال${m.limited ? " · بيانات قليلة" : ""}</small></div><b class="${m.accuracy < 70 ? "low" : ""}">${m.accuracy}٪</b>${m.accuracy < 70 ? `<a href="#/track/${m.trackId}" class="dash-link">راجع الدروس ${icon("arrow")}</a>` : ""}</div>`).join("") || `<p class="dash-empty">تظهر دقتك بعد أول اختبار.</p>`}</section>
 </aside></div>
-<section class="dash-shortcuts" aria-label="وصول سريع"><h2>وصول سريع</h2><div class="dash-shortcut-grid"><a href="#/bank">${icon("book")}<span>بنك الأسئلة</span>${icon("arrow")}</a><a href="#/tests">${icon("check")}<span>الاختبارات</span>${icon("arrow")}</a><a href="#/mistakes">${icon("error")}<span>دفتر الأخطاء</span>${icon("arrow")}</a><a href="#/plan">${icon("calendar")}<span>خطة المذاكرة</span>${icon("arrow")}</a></div></section>
+
 <section class="dash-stats">${[
       ["مهام اليوم", ring(p.today.percent)],
       ["إنجاز الأسبوع", ring(p.week.percent)],
@@ -379,6 +376,7 @@ ${upcoming.length ? `<section class="dash-card"><div class="dash-card-head"><h2>
     ]
       .map(([t, v]) => `<div class="dash-stat"><span>${t}</span><div>${v}</div></div>`)
       .join("")}</section>
+<section class="dash-shortcuts" aria-label="وصول سريع"><h2>وصول سريع</h2><div class="dash-shortcut-grid"><a href="#/bank">${icon("book")}<span>بنك الأسئلة</span>${icon("arrow")}</a><a href="#/tests">${icon("check")}<span>الاختبارات</span>${icon("arrow")}</a><a href="#/mistakes">${icon("error")}<span>دفتر الأخطاء</span>${icon("arrow")}</a><a href="#/plan">${icon("calendar")}<span>خطة المذاكرة</span>${icon("arrow")}</a></div></section>
 </div>`;
   }
   function drawSettings() {

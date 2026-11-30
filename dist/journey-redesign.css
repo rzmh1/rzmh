@@ -185,3 +185,14 @@
 @media (max-width: 760px) {
   .rz-journey-home .rz-design-hero { padding: 20px; border-radius: 16px; }
 }
+
+.rz-main .notebook-tabs { position: static; display: flex; flex-wrap: wrap; gap: 8px; width: 100%; min-width: 0; height: auto; padding: 0; overflow: visible; background: transparent; }
+.rz-main .notebook-tabs a { min-width: 0; max-width: 100%; white-space: normal; }
+.rz-main .notebook-tabs a[aria-current="page"] { background: var(--study-soft); color: var(--study-accent); }
+@media (max-width: 900px) {
+  .rz-student-app { --study-header-height: 66px; }
+  .rz-student-app .rz-topbar { height: var(--study-header-height); z-index: 102; }
+  .rz-student-app .rz-sidebar, .rz-student-app .rz-mobile-scrim { top: var(--study-header-height); }
+  .rz-student-app .rz-sidebar { width: min(310px, 86vw); }
+  .rz-student-app .rz-mobile-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
