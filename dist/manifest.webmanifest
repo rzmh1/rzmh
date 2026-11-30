@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "رُزمة",
+  "short_name": "رُزمة",
+  "description": "منصة رُزمة التعليمية — دروسك وخطتك وفيديوهاتك المحمّلة في مكان واحد.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f6fb",
+  "theme_color": "#7460d4",
+  "icons": [
+    {
+      "src": "/assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
