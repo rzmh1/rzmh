@@ -49,7 +49,7 @@ export function platformHome() {
       <div><span>معاينة مجانية</span><strong>${e(sample.lesson.title)}</strong><small>${e(sample.course.subject || sample.course.title)}</small></div>
       ${icon("arrow")}</a>` : ""}
     </section>
-    ${config.sections.filter(c => c.visible).map(c => sectionsMarkup[c.id] ? sectionsMarkup[c.id]() : storefrontSection(c)).join("")}
+    ${config.sections.filter(c => c.visible).map(c => sectionsMarkup[c.id] ? sectionsMarkup[c.id](c) : storefrontSection(c)).join("")}
     ${config.sections.some(c => c.id === "pricing" && c.visible) ? "" : `<div class="container">${paymentNotice()}</div>`}
   </div>`;
 }
