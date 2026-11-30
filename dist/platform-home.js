@@ -3,7 +3,7 @@ import { icon, btn } from "./ui.js";
 import { account } from "./api.js";
 import { previewLessonId } from "./course-policy.js";
 import { paymentNotice, subscriptionSection, storefrontSection } from "./storefront.js";
-import { storeConfig } from "./store-config.js";
+import { storeConfig, storeSections } from "./store-config.js";
 
 export function platformHome() {
   const sections = visibleSections();
@@ -26,13 +26,14 @@ export function platformHome() {
       <strong>${e(c.title)}</strong><p>${e(c.description || "")}</p>
       <span class="rz-design-link">عرض الدروس ${icon("arrow")}</span></a>`;
   }).join("");
+  const heading = (section, fallback) => e(section.title === storeSections.find(item => item.id === section.id)?.title ? fallback : section.title);
   const sectionsMarkup = {
-    exams: () => `<section class="container rz-design-section" id="exams"><h2>اختر اختبارك</h2><div class="rz-design-grid">${available.map(s => {
+    exams: c => `<section class="container rz-design-section" id="exams"><h2>${heading(c, "اختر اختبارك")}</h2><div class="rz-design-grid">${available.map(s => {
       const count = courses.filter(c => c.sectionId === s.id).length;
       return `<a class="rz-preview-course" href="#/section/${encodeURIComponent(s.id)}"><strong>${e(s.title)}</strong><p>${e(s.description)}</p><span class="rz-design-link">الدورات المتاحة (${count}) ${icon("arrow")}</span></a>`;
     }).join("")}</div></section>`,
-    catalog: () => `<section class="container rz-design-section" id="catalog"><h2>الدورات المنشورة</h2><div class="rz-design-grid">${courseList || "<p>تظهر الدورات هنا عند نشرها.</p>"}</div></section>`,
-    features: () => `<section class="container rz-design-section" id="features"><div class="rz-feature-strip"><div><h2>راجع اللي تعلّمته</h2><p>طبّق على أسئلة تدريبية وتابع تقدمك من مساحة الطالب.</p></div>${btn("أدوات التعلّم", "#/tools", "outline")}</div></section>`,
+    catalog: c => `<section class="container rz-design-section" id="catalog"><h2>${heading(c, "الدورات المنشورة")}</h2><div class="rz-design-grid">${courseList || "<p>تظهر الدورات هنا عند نشرها.</p>"}</div></section>`,
+    features: c => `<section class="container rz-design-section" id="features"><div class="rz-feature-strip"><div><h2>${heading(c, "راجع اللي تعلّمته")}</h2><p>طبّق على أسئلة تدريبية وتابع تقدمك من مساحة الطالب.</p></div>${btn("أدوات التعلّم", "#/tools", "outline")}</div></section>`,
     pricing: () => `<div class="storefront">${subscriptionSection()}</div>`,
   };
   return `<div class="rz-home rz-journey-home">
