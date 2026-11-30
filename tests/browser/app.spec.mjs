@@ -370,7 +370,8 @@ test('student can download a lesson video, open the offline library and play it 
   await expect(page.locator('[data-offline-video="'+asset.id+'"]')).toBeVisible();
   await page.locator('[data-offline-video="'+asset.id+'"]').click();
   await expect(page.locator('#toast')).toContainText('اكتمل تنزيل الفيديو');
-  expect(await page.evaluate(id=>caches.open('ruzmah-files-'+JSON.parse(localStorage.getItem('ruzmah-session')||'null')?.user?.id).then(()=>true).catch(()=>false),asset.id).catch(()=>false)).toBe(false).or.toBe(true);
+  const cachedVideo=await page.evaluate(async id=>{for(const name of await caches.keys()){if(!name.startsWith('ruzmah-files-'))continue;const cache=await caches.open(name);for(const request of await cache.keys())if(new URL(request.url).pathname==='/offline-video/'+id)return true;}return false;},asset.id);
+  expect(cachedVideo).toBe(true);
   await page.goto(app.url+'/offline.html');
   await expect(page.locator('#video-list')).toContainText('offline-lesson.mp4');
   await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
