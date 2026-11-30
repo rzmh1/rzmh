@@ -442,8 +442,11 @@ export function storageService(store) {
       res.setHeader("Content-Type", asset.mime);
       res.setHeader("Content-Disposition", 'attachment; filename="lesson-video.mp4"');
       res.setHeader("Accept-Ranges", "none");
-      if (Number.isFinite(object.ContentLength))
-        res.setHeader("Content-Length", object.ContentLength);
+      const downloadSize = Number.isFinite(object.ContentLength)
+        ? object.ContentLength
+        : asset.size;
+      if (Number.isFinite(downloadSize) && downloadSize > 0)
+        res.setHeader("Content-Length", downloadSize);
       res.writeHead(200);
       await pipeline(object.Body, res);
       return;
