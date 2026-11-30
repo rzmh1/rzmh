@@ -333,24 +333,20 @@ export function mountLearning(kind, id, toast, rerender) {
       pct = (v) => (v === null || v === undefined ? "—" : v + "٪"),
       ring = (v) =>
         `<span class="ring" style="--p:${Number(v) || 0}"><b>${v === null || v === undefined ? "—" : v}</b></span>`;
-    const heroTitle = !dayTasks.filter((t) => t.kind !== "break").length
-      ? "يومك فاضي. استثمره."
+    const heroTitle = !p.profile.onboardingCompleted
+      ? "اضبط خطة مذاكرتك"
+      : !dayTasks.some(t => t.kind !== "break")
+      ? "ما عندك مهام اليوم"
       : pendingToday.length
-        ? `باقي لك ${pendingToday.length} ${pendingToday.length === 1 ? "مهمة" : "مهام"} اليوم`
+        ? pendingToday.length === 1
+          ? "باقي لك مهمة اليوم"
+          : pendingToday.length === 2
+            ? "باقي لك مهمتان اليوم"
+            : `مهامك المتبقية اليوم · ${pendingToday.length}`
         : "أنجزت مهام اليوم. أحسنت.";
     const upcoming = dates.filter((d) => d > day);
-    target.innerHTML = `<div class="dash">
-<section class="dash-hero"><div class="dash-hero-main"><span class="dash-eyebrow">أهلًا ${e(account.user.name)} ✦</span><h1>${heroTitle}</h1><div class="dash-chips"><span>${icon("calendar")} ${dayLabel(day)}</span>${p.daysToExam === null ? `<a href="#/learning-settings">${icon("clock")} حدد موعد اختبارك</a>` : `<span>${icon("clock")} ${p.daysToExam} يومًا للاختبار</span>`}</div></div>${nextLink ? `<a class="dash-next" href="${nextLink}"><span class="dash-next-label">${pendingToday.includes(next) ? "ابدأ من هنا" : "تقدّم أكثر"}</span><b>${e(next.title)}</b><small>${{ watch: "مشاهدة", read: "قراءة", practice: "تدريب", test: "اختبار", review: "مراجعة" }[next.kind] || ""} · ${minutes(next.seconds)} دقيقة</small><span class="dash-go">${icon("play")} ابدأ</span></a>` : `<a class="dash-next dash-next-empty" href="#/choose"><span class="dash-next-label">البداية</span><b>اختر دوراتك</b><small>لتظهر مهامك اليومية هنا</small><span class="dash-go">${icon("arrow")} اختر</span></a>`}</section>
-${!p.profile.onboardingCompleted ? `<a class="dash-banner" href="#/welcome">${icon("spark")}<span>عرّفنا على هدفك ووقتك لتناسبك الخطة</span><b>ابدأ ${icon("arrow")}</b></a>` : ""}
-<div class="spaced"><a class="btn btn-outline" href="#/leaks">اختبار التسريبات اليومي</a> <a class="btn btn-outline" href="#/notebook">دفتري وتنزيلاتي</a></div><section class="dash-shortcuts" aria-label="وصول سريع"><h2>وصول سريع</h2><div class="dash-shortcut-grid"><a href="#/bank">${icon("book")}<span>بنك الأسئلة</span>${icon("arrow")}</a><a href="#/tests">${icon("check")}<span>الاختبارات</span>${icon("arrow")}</a><a href="#/mistakes">${icon("error")}<span>دفتر الأخطاء</span>${icon("arrow")}</a><a href="#/plan">${icon("calendar")}<span>خطة المذاكرة</span>${icon("arrow")}</a></div></section>
-<section class="dash-stats">${[
-      ["مهام اليوم", ring(p.today.percent)],
-      ["إنجاز الأسبوع", ring(p.week.percent)],
-      ["وقت المذاكرة", `<b class="stat-num">${minutes(p.today.sessionSeconds)}</b><em>دقيقة اليوم</em>`],
-      ["حتى الاختبار", p.daysToExam === null ? '<a class="stat-link" href="#/learning-settings">حدد الموعد</a>' : `<b class="stat-num">${p.daysToExam}</b><em>يومًا</em>`],
-    ]
-      .map(([t, v]) => `<div class="dash-stat"><span>${t}</span><div>${v}</div></div>`)
-      .join("")}</section>
+    target.innerHTML = `<div class="dash rz-today">
+<section class="dash-hero"><div class="dash-hero-main"><span class="dash-eyebrow">أهلًا ${e(account.user.name)} ✦</span><h1>${heroTitle}</h1><div class="dash-chips"><span>${icon("calendar")} ${dayLabel(day)}</span>${p.daysToExam === null ? `<a href="#/learning-settings">${icon("clock")} حدد موعد اختبارك</a>` : `<span>${icon("clock")} ${p.daysToExam} يومًا للاختبار</span>`}</div></div>${!p.profile.onboardingCompleted ? `<a class="dash-next" href="#/welcome"><b>حدّد اختبارك ووقت مذاكرتك</b><span class="dash-go">اضبط خطتي ${icon("arrow")}</span></a>` : nextLink ? `<a class="dash-next" href="${nextLink}"><span class="dash-next-label">${pendingToday.includes(next) ? "مهمتك التالية" : "مهمة إضافية"}</span><b>${e(next.title)}</b><small>${{ watch: "مشاهدة", read: "قراءة", practice: "تدريب", test: "اختبار", review: "مراجعة" }[next.kind] || ""} · ${minutes(next.seconds)} دقيقة</small><span class="dash-go">${icon("play")} ابدأ</span></a>` : `<a class="dash-next dash-next-empty" href="#/choose"><span class="dash-next-label">البداية</span><b>اختر دوراتك</b><small>لتظهر مهامك اليومية هنا</small><span class="dash-go">${icon("arrow")} اختر</span></a>`}</section>
 <div class="dash-cols"><div class="dash-col-main">
 <section class="dash-card"><div class="dash-card-head"><h2>مهام اليوم</h2><button class="dash-link" data-replan>${icon("calendar")} أعد التوزيع</button></div>${plan.summary && !plan.summary.feasible ? `<div class="dash-warn">${icon("error")}<span>الخطة تحتاج مراجعة: لم يتّسع جزء من المحتوى لوقتك. <a href="#/learning-settings">عدّل وقتك</a></span></div>` : ""}${!plan.summary ? empty("لا توجد خطة بعد", "اختر دوراتك وحدد وقتك لتظهر مهامك هنا.", "calendar", `<a class="btn btn-primary btn-sm" href="#/choose">اختر دوراتك ${icon("arrow")}</a>`) : ""}${plan.summary ? dayTasks.map(taskCard).join("") || empty("مساحة ليومك", "لا مهام مجدولة اليوم. خذ مهمة إضافية أو استرح.", "sun") : ""}${p.today.extraTasks ? `<p class="extra-achieved">${icon("spark")} أنجزت ${p.today.extraTasks} مهام إضافية اليوم</p>` : ""}</section>
 ${extra.length ? `<details class="dash-card dash-fold"><summary><h2>تقدر تكمل أكثر</h2><span>${extra.length} مهمة ${icon("down")}</span></summary>${extra.slice(0, extraLimit).map(taskCard).join("")}${extra.length > extraLimit ? '<button class="btn btn-outline btn-sm" data-extra-more>عرض المزيد</button>' : ""}</details>` : ""}
@@ -365,7 +361,17 @@ ${upcoming.length ? `<section class="dash-card"><div class="dash-card-head"><h2>
 <section class="dash-card dash-timer"><div class="timer-top"><span>${icon("clock")} جلسة مذاكرة</span><b id="study-clock">00:00</b></div><button class="btn btn-primary btn-sm" data-study-toggle>${icon("play")} ابدأ التوقيت</button></section>
 <section class="dash-card"><div class="dash-card-head"><h2>دوراتي</h2><a class="dash-link" href="#/choose">تعديل</a></div>${p.courses.map((c) => `<a class="course-row" href="#/course/${c.id}"><span class="course-row-title">${e(c.title)}</span><small>${c.watchedLessons}/${c.lessons} دروس</small><div class="progress-track"><span style="width:${c.percent || 0}%"></span></div></a>`).join("") || `<p class="dash-empty">لم تختر دورات بعد.</p>`}</section>
 <section class="dash-card"><div class="dash-card-head"><h2>دقة إجاباتي</h2><a class="dash-link" href="#/tests">اختبار</a></div>${p.mastery.map((m) => `<div class="mastery-row"><div><strong>${e(catalog.tracks.find((t) => t.id === m.trackId)?.title || m.trackId)}</strong><small>${m.correct} من ${m.total} سؤال${m.limited ? " · بيانات قليلة" : ""}</small></div><b class="${m.accuracy < 70 ? "low" : ""}">${m.accuracy}٪</b>${m.accuracy < 70 ? `<a href="#/track/${m.trackId}" class="dash-link">راجع الدروس ${icon("arrow")}</a>` : ""}</div>`).join("") || `<p class="dash-empty">تظهر دقتك بعد أول اختبار.</p>`}</section>
-</aside></div></div>`;
+</aside></div>
+<section class="dash-shortcuts" aria-label="وصول سريع"><h2>وصول سريع</h2><div class="dash-shortcut-grid"><a href="#/bank">${icon("book")}<span>بنك الأسئلة</span>${icon("arrow")}</a><a href="#/tests">${icon("check")}<span>الاختبارات</span>${icon("arrow")}</a><a href="#/mistakes">${icon("error")}<span>دفتر الأخطاء</span>${icon("arrow")}</a><a href="#/plan">${icon("calendar")}<span>خطة المذاكرة</span>${icon("arrow")}</a></div></section>
+<section class="dash-stats">${[
+      ["مهام اليوم", ring(p.today.percent)],
+      ["إنجاز الأسبوع", ring(p.week.percent)],
+      ["وقت المذاكرة", `<b class="stat-num">${minutes(p.today.sessionSeconds)}</b><em>دقيقة اليوم</em>`],
+      ["حتى الاختبار", p.daysToExam === null ? '<a class="stat-link" href="#/learning-settings">حدد الموعد</a>' : `<b class="stat-num">${p.daysToExam}</b><em>يومًا</em>`],
+    ]
+      .map(([t, v]) => `<div class="dash-stat"><span>${t}</span><div>${v}</div></div>`)
+      .join("")}</section>
+</div>`;
   }
   function drawSettings() {
     const p = me.profile;

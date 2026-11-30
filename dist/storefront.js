@@ -179,16 +179,19 @@ function closingCta() {
   return `<section class="closing-cta"><div class="container"><div class="closing-card"><div><h2>جاهز تبدأ؟</h2><p>اشترك مرة واحدة، وادخل منصة الطالب بكل مساراتك.</p></div><div class="closing-actions">${btn("اختر اشتراكك", "#/pricing", "white")}${btn("استعرض الدورات", "#/sections", "ghost")}</div></div></div></section>`;
 }
 
+export const paymentAvailable = () => Boolean(db.services?.payment && db.services.paymentMode !== "test");
+export const paymentNotice = () => paymentAvailable() ? "" : `<div class="rz-payment-note" role="status"><strong>الدفع غير متاح حاليًا</strong><span>يمكنك استعراض الباقات وتجربة المحتوى المجاني.</span></div>`;
+
 export function subscriptionSection() {
   const annual = db.plans.find((p) => p.months === 12),
     other = db.plans.filter((p) => p.months !== 12);
   if (!annual) return "";
   const annualSave = savings(annual),
     copy = storeConfig(db).sections.find((s) => s.id === "pricing");
-  return `<section class="membership-section" id="pricing" aria-labelledby="membership-title"><div class="container"><div class="membership-heading"><span class="eyebrow">${e(copy.eyebrow)}</span><h2 id="membership-title">${e(copy.title).replace(/\n/g, "<br>")}</h2><p>${e(copy.description)}</p></div><div class="membership-layout"><article class="membership-annual"><div class="annual-top"><span>${icon("spark")} أفضل قيمة</span><b>${formatPercent(annualSave.percent)} توفير</b></div><div class="annual-duration">${e(annual.title)}</div><div class="annual-price"><b dir="ltr">${money(annual.price)}</b><span>ريال سعودي<small>إجمالي الاشتراك لسنة</small></span></div><p class="annual-saving">توفّر <strong>${money(annualSave.amount)} ريال</strong> مقارنة بـ <s>${money(annualSave.base)}</s> ريال بالسعر الشهري.</p><div class="annual-paths"><span>القدرات</span><span>التحصيلي</span><span>STEP عند إطلاقه</span></div><a href="#/subscription/${annual.id}" class="btn btn-white annual-cta">اشترك سنة كاملة ${icon("arrow")}</a><small class="annual-caption">كل المسارات والأدوات. دفعة واحدة.</small><span class="annual-watermark" aria-hidden="true">✦</span></article><div class="membership-options"><div class="membership-options-head"><h3>ابدأ بالمدة التي تناسبك.</h3><p>وصول شامل، مهما كانت مدتك.</p></div>${other
+  return `<section class="membership-section" id="pricing" aria-labelledby="membership-title"><div class="container"><div class="membership-heading"><span class="eyebrow">${e(copy.eyebrow)}</span><h2 id="membership-title">${e(copy.title).replace(/\n/g, "<br>")}</h2><p>${e(copy.description)}</p></div>${paymentNotice()}<div class="membership-layout"><article> class="membership-annual"><div class="annual-top"><span>${icon("spark")} أفضل قيمة</span><b>${formatPercent(annualSave.percent)} توفير</b></div><div class="annual-duration">${e(annual.title)}</div><div class="annual-price"><b dir="ltr">${money(annual.price)}</b><span>ريال سعودي<small>إجمالي الاشتراك لسنة</small></span></div><p class="annual-saving">توفّر <strong>${money(annualSave.amount)} ريال</strong> مقارنة بـ <s>${money(annualSave.base)}</s> ريال بالسعر الشهري.</p><div class="annual-paths"><span>القدرات</span><span>التحصيلي</span><span>STEP عند إطلاقه</span></div>${paymentAvailable() ? `<a href="#/subscription/${annual.id}" class="btn btn-white annual-cta">اشترك سنة كاملة ${icon("arrow")}</a>` : btn("تصفّح المحتوى المجاني", "#/sections", "white")}<small class="annual-caption">كل المسارات والأدوات. دفعة واحدة.</small><span class="annual-watermark" aria-hidden="true">✦</span></article><div class="membership-options"><div class="membership-options-head"><h3>ابدأ بالمدة التي تناسبك.</h3><p>وصول شامل، مهما كانت مدتك.</p></div>${other
     .map((p) => {
       const save = savings(p);
-      return `<article class="membership-duration"><div class="duration-name"><h3>${e(p.title)}</h3><span>${save.amount > 0 ? `توفير ${formatPercent(save.percent)}` : "بداية مرنة"}</span></div><div class="duration-price"><b dir="ltr">${money(p.price)}</b><span>ريال<small>لكامل المدة</small></span></div><a class="duration-cta" href="#/subscription/${p.id}" aria-label="الاشتراك لمدة ${e(p.title)} بسعر ${money(p.price)} ريال">اشترك ${icon("arrow")}</a>${save.amount > 0 ? `<div class="duration-saving">توفر ${money(save.amount)} ريال مقارنة بالسعر الشهري.</div>` : ""}</article>`;
+      return `<article class="membership-duration"><div class="duration-name"><h3>${e(p.title)}</h3><span>${save.amount > 0 ? `توفير ${formatPercent(save.percent)}` : "بداية مرنة"}</span></div><div class="duration-price"><b dir="ltr">${money(p.price)}</b><span>ريال<small>لكامل المدة</small></span></div>${paymentAvailable() ? `<a class="duration-cta" href="#/subscription/${p.id}" aria-label="الاشتراك لمدة ${e(p.title)} بسعر ${money(p.price)} ريال">اشترك ${icon("arrow")}</a>` : ""}${save.amount > 0 ? `<div class="duration-saving">توفر ${money(save.amount)} ريال مقارنة بالسعر الشهري.</div>` : ""}</article>`;
     })
     .join(
       "",
@@ -222,8 +225,8 @@ function startSection(copy) {
     [
       "03",
       "اختر مدتك. وابدأ.",
-      "راجع اشتراكك وأكمل الدفع الآمن. بعد تأكيده تبدأ من منصة الطالب.",
-      "اختر اشتراكك",
+      paymentAvailable() ? "راجع اشتراكك وأكمل الدفع الآمن." : "الدفع غير متاح حاليًا. يمكنك استعراض الأسعار.",
+      paymentAvailable() ? "اختر اشتراكك" : "شاهد الباقات",
       "#/pricing",
     ],
   ]

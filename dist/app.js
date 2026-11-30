@@ -427,7 +427,7 @@ export function render(scroll = true) {
   void mountCustom(r);
   if (r === "scratch") cleanups.push(mountDrawing(toast));
   if (r === "notebook" && account.user) cleanups.push(mountNotebook(toast));
-  if (appSpace && !["scratch","tutor","notebook","quiz"].includes(r)) cleanups.push(mountSmartPen(toast));
+  if (appSpace && ["lesson","bank","tests","results"].includes(r)) cleanups.push(mountSmartPen(toast));
   const learningKinds = {
     dashboard: "journey",
     progress: "journey",
@@ -694,6 +694,11 @@ document.addEventListener("click", async (ev) => {
       if (bar) bar.style.width = "100%";
       if (status) status.textContent = "اكتمل التنزيل. يمكنك تشغيل الفيديو دون إنترنت.";
       if (label) label.textContent = "الفيديو محفوظ على هذا الجهاز";
+      const savedLink = wrap?.querySelector(".rz-saved-link");
+      if (savedLink) {
+        savedLink.href = "/offline.html#video=" + encodeURIComponent(d.offlineVideo);
+        savedLink.textContent = "شغّل النسخة المحفوظة";
+      }
       toast(result.alreadySaved ? "الفيديو محفوظ بالفعل على هذا الجهاز" : "اكتمل تنزيل الفيديو للمشاهدة دون إنترنت");
     } catch (err) {
       if (label) label.textContent = "إعادة محاولة تنزيل الفيديو";

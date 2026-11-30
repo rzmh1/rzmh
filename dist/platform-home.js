@@ -1,18 +1,55 @@
-import { db, escape as e, visibleSections, visibleCourses } from './data.js';
-import { icon, btn, courseCard } from './ui.js';
-import { account } from './api.js';
-import { subscriptionSection, storefrontSection } from './storefront.js';
-import { storeConfig } from './store-config.js';
-export function platformHome(){
-  const sections=visibleSections(),courses=visibleCourses(),config=storeConfig(db);
-  const featuredCourses=config.featuredCourseIds.length?courses.filter(c=>config.featuredCourseIds.includes(c.id)):courses;
-  const featuredTeachers=(db.instructors||[]).filter(t=>t.published!==false && (!config.featuredInstructorIds.length||config.featuredInstructorIds.includes(t.id)));
-  const hero = `<section class="rz-home-hero container"><div class="rz-hero-copy"><span class="eyebrow">رُزمة · مساحة لطموحك</span><h1>${e(db.brand.hero||'طريقك أوضح.\nوطموحك أقرب.').replace(/\n/g,'<br>')}</h1><p>${e(db.brand.description)}</p><div class="hero-actions">${btn('استكشف مسارك','#/sections')}${btn(account.user?'إلى مساحتي':'ابدأ مع رُزمة',account.user?'#/dashboard':'#/signup','outline')}</div><div class="rz-hero-topics">${sections.map(s=>`<a href="#/section/${e(s.id)}">${icon('book')} ${e(s.title)}</a>`).join('')}</div></div><div class="rz-hero-graphic" aria-label="من الفهم إلى الإتقان"><div class="rz-paper-back"></div><article class="rz-paper"><div class="rz-paper-brand">رُزمة <span>تعلّم بطريقتك</span></div><h2>فكرة تفهمها.<br><em>وخطوة تتقنها.</em></h2><svg viewBox="0 0 380 185" fill="none" aria-hidden="true"><path d="M30 155H350M70 170V15" stroke="currentColor" opacity=".15"/><path d="M70 155L220 35L330 155Z" stroke="currentColor" stroke-width="2"/><path d="M220 35V155" stroke="currentColor" stroke-dasharray="5 6" opacity=".4"/><circle cx="220" cy="35" r="6" fill="currentColor"/><text x="140" y="88" fill="currentColor" font-size="23">س</text></svg><div class="rz-paper-footer">${icon('check')} افهم العلاقة، ثم جرّب الحل.</div></article><div class="rz-paper-note">${icon('spark')} كل استعدادك، في مكان واحد.</div></div></section><section class="rz-home-flow container" aria-label="رحلتك في رزمة">${[['book','تعلّم بوضوح','دروس ومصادر تختار منها ما يناسبك.'],['target','تدرّب بثقة','أسئلة واختبارات مع مراجعة الحلول.'],['chart','تابع خطواتك','نتائج فعلية تكشف ما يحتاج مراجعة.']].map(([i,t,p])=>`<article>${icon(i)}<div><h2>${t}</h2><p>${p}</p></div></article>`).join('')}</section>`;
-  const blocks = {
-    exams: c => `<section class="container rz-home-section" id="exams"><div class="section-heading"><div><span class="eyebrow">${e(c.eyebrow)}</span><h2>${e(c.title).replace(/\n/g,'<br>')}</h2><p>${e(c.description)}</p></div><a class="text-link" href="#/sections">جميع المسارات</a></div><div class="rz-track-grid">${sections.map((s,i)=>`<a class="rz-track-card rz-track-${i%3}" href="#/section/${e(s.id)}"><span class="rz-track-symbol">${icon(i===0?'shapes':i===1?'layers':'book')}</span><div><h3>${e(s.title)}</h3><p>${e(s.description||'تأسيس وتدريب ومراجعة في مسار واضح.')}</p><span class="badge">${s.status==='coming'?'قريبًا':`${courses.filter(c=>c.sectionId===s.id).length} دورات متاحة`}</span></div></a>`).join('')}</div></section>`,
-    catalog: c => `<section class="container rz-home-section" id="catalog"><div class="section-heading"><div><span class="eyebrow">${e(c.eyebrow)}</span><h2>${e(c.title).replace(/\n/g,'<br>')}</h2><p>${e(c.description)}</p></div><a class="text-link" href="#/instructors">المدرسون والمصادر</a></div><div class="course-grid">${featuredCourses.slice(0,3).map(courseCard).join('')||'<p>تظهر الدورات هنا عند نشرها.</p>'}</div><div class="rz-featured-teachers">${featuredTeachers.slice(0,4).map(t=>`<a class="panel" href="#/instructor/${e(t.id)}">${icon('user')}<div><h3>${e(t.name)}</h3><p>${e(t.specialty||'مصدر تعليمي')}</p></div></a>`).join('')}</div></section>`,
-    features: c => `<section class="rz-home-tutor container" id="features"><div><span class="eyebrow">${e(c.eyebrow)}</span><h2>${e(c.title).replace(/\n/g,'<br>')}</h2><p>اربط ما تتعلمه بالتطبيق، وناقش خطوات الحل مع المدرس الذكي داخل حسابك.</p>${btn('تعرّف على أدوات التعلّم','#/tools','outline')}</div><div class="rz-tutor-sample" aria-label="أدوات رزمة"><span>${icon('spark')} المدرس الذكي</span><h3>من السؤال إلى الفكرة.</h3><p>سؤال مكتوب أو صورة واضحة، ومساحة للحل خطوة بخطوة.</p><div>${icon('pen')} القلم الذكي <span>·</span> ${icon('book')} دفتر الطالب</div></div></section>`,
-    pricing: c => `<div class="storefront">${subscriptionSection()}</div>`
+import { db, escape as e, visibleSections, visibleCourses } from "./data.js";
+import { icon, btn } from "./ui.js";
+import { account } from "./api.js";
+import { previewLessonId } from "./course-policy.js";
+import { paymentNotice, subscriptionSection, storefrontSection } from "./storefront.js";
+import { storeConfig, storeSections } from "./store-config.js";
+
+export function platformHome() {
+  const sections = visibleSections();
+  const courses = visibleCourses();
+  const config = storeConfig(db);
+  const available = sections.filter(s => s.status !== "coming" && courses.some(c => c.sectionId === s.id));
+  const samples = courses.flatMap(course => {
+    const lesson = course.lessons.find(l => l.id === previewLessonId(course));
+    return lesson ? [{course, lesson}] : [];
+  });
+  const sample = samples.find(({lesson}) => (lesson.video || lesson.videoAssetId || lesson.videoUrl) && (!lesson.videoStatus || lesson.videoStatus === "ready")) || samples[0];
+  const samplePath = sample ? `#/course/${encodeURIComponent(sample.course.id)}?preview=${encodeURIComponent(sample.lesson.id)}` : "#/sections";
+  const featured = config.featuredCourseIds.length
+    ? courses.filter(c => config.featuredCourseIds.includes(c.id))
+    : courses;
+  const courseList = featured.map(c => {
+    const section = sections.find(s => s.id === c.sectionId);
+    return `<a class="rz-preview-course" href="#/course/${encodeURIComponent(c.id)}">
+      <span>${e(section?.title || c.subject || "دورة")}${c.subject && c.subject !== section?.title ? " · " + e(c.subject) : ""}</span>
+      <strong>${e(c.title)}</strong><p>${e(c.description || "")}</p>
+      <span class="rz-design-link">عرض الدروس ${icon("arrow")}</span></a>`;
+  }).join("");
+  const heading = (section, fallback) => e(section.title === storeSections.find(item => item.id === section.id)?.title ? fallback : section.title);
+  const sectionsMarkup = {
+    exams: c => `<section class="container rz-design-section" id="exams"><h2>${heading(c, "اختر اختبارك")}</h2><div class="rz-design-grid">${available.map(s => {
+      const count = courses.filter(c => c.sectionId === s.id).length;
+      return `<a class="rz-preview-course" href="#/section/${encodeURIComponent(s.id)}"><strong>${e(s.title)}</strong><p>${e(s.description)}</p><span class="rz-design-link">الدورات المتاحة (${count}) ${icon("arrow")}</span></a>`;
+    }).join("")}</div></section>`,
+    catalog: c => `<section class="container rz-design-section" id="catalog"><h2>${heading(c, "الدورات المنشورة")}</h2><div class="rz-design-grid">${courseList || "<p>تظهر الدورات هنا عند نشرها.</p>"}</div></section>`,
+    features: c => `<section class="container rz-design-section" id="features"><div class="rz-feature-strip"><div><h2>${heading(c, "راجع اللي تعلّمته")}</h2><p>طبّق على أسئلة تدريبية وتابع تقدمك من مساحة الطالب.</p></div>${btn("أدوات التعلّم", "#/tools", "outline")}</div></section>`,
+    pricing: () => `<div class="storefront">${subscriptionSection()}</div>`,
   };
-  return `<div class="rz-home">${hero}${config.sections.filter(c=>c.visible).map(c=>blocks[c.id]?blocks[c.id](c):storefrontSection(c)).join('')}</div>`;
+  return `<div class="rz-home rz-journey-home">
+    <section class="container rz-design-hero"><div class="rz-design-copy">
+      <h1>استعد للقدرات والتحصيلي</h1>
+      <p>ابدأ بدرس مجاني، ثم اختر المسار اللي يناسب اختبارك.</p>
+      <div class="hero-actions">${btn(sample ? "جرّب درسًا مجانيًا" : "تصفّح الدورات", samplePath)}
+        ${account.user ? btn("إلى مساحة الطالب", "#/dashboard", "outline") : ""}</div>
+      ${available.length ? `<nav class="rz-design-topics" aria-label="الاختبارات المتاحة">${available.map(s => `<a href="#/section/${encodeURIComponent(s.id)}">${e(s.title)} ${icon("arrow")}</a>`).join("")}</nav>` : ""}
+    </div>
+    ${sample ? `<a class="rz-sample-card" href="${samplePath}">
+      <span class="rz-sample-icon">${icon(sample.lesson.video || sample.lesson.videoAssetId || sample.lesson.videoUrl ? "play" : "book")}</span>
+      <div><span>معاينة مجانية</span><strong>${e(sample.lesson.title)}</strong><small>${e(sample.course.subject || sample.course.title)}</small></div>
+      ${icon("arrow")}</a>` : ""}
+    </section>
+    ${config.sections.filter(c => c.visible).map(c => sectionsMarkup[c.id] ? sectionsMarkup[c.id](c) : storefrontSection(c)).join("")}
+    ${config.sections.some(c => c.id === "pricing" && c.visible) ? "" : `<div class="container">${paymentNotice()}</div>`}
+  </div>`;
 }

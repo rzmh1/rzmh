@@ -6,21 +6,21 @@ export const studentRoutes = ["notebook","dashboard","welcome","choose","journey
 export const inStudentSpace = (route) => studentRoutes.includes(route) && !!account.user && (account.entitled || account.user.role === "admin");
 
 const groups = [
-  ["مساحة التعلّم", [["dashboard","shapes","الرئيسية"],["choose","book","دوراتي"],["sections","layers","المواد والمسارات"]]],
+  ["مساحة التعلّم", [["dashboard","shapes","اليوم"],["choose","book","دوراتي"],["sections","layers","المواد والمسارات"]]],
   ["التدريب والاختبارات", [["bank","target","بنك الأسئلة"],["tests","clock","الاختبارات"],["mistakes","error","دفتر الأخطاء"],["leaks","file","التسريبات"]]],
   ["أدوات الدراسة", [["tutor","spark","المدرّس الذكي"],["notebook","book","دفتري وتنزيلاتي"],["plan","calendar","خطة المذاكرة"],["progress","chart","إنجازاتي"]]]
 ];
-const tabs = [["dashboard","shapes","الرئيسية"],["choose","book","دوراتي"],["tutor","spark","المدرّس"],["leaks","file","التسريبات"],["subscription","user","حسابي"]];
+const tabs = [["dashboard","shapes","اليوم"],["choose","book","دوراتي"],["bank","target","تدرّب"],["notebook","book","تنزيلاتي"]];
 const activeOf = (r) => ({journey:"dashboard",progress:"dashboard",welcome:"dashboard","learning-settings":"dashboard",quiz:"tests",results:"tests",lesson:"choose"})[r] || r;
 const initial = () => e((account.user?.name || "ط").trim().slice(0,1));
 
 export function studentHeader(){
  const admin=account.user?.role==="admin";
- return `<header class="rz-topbar"><a class="rz-brand" href="#/dashboard">${logo()}</a><button class="rz-icon-link rz-menu-trigger" data-action="student-menu" aria-label="فتح القائمة" aria-expanded="false">${icon("menu")}</button><div class="rz-top-context"><span class="rz-live-dot"></span><span>مساحة تعلّمك</span></div><div class="rz-top-actions">${admin?`<a class="rz-icon-link" href="#/admin" aria-label="الإدارة">${icon("settings")}</a>`:""}<button class="rz-icon-link theme-toggle" data-action="theme" aria-label="تبديل الوضع الليلي">${icon(document.documentElement.dataset.theme==="dark"?"sun":"moon")}</button><a class="rz-profile" href="#/subscription"><span class="rz-avatar">${initial()}</span><span class="rz-profile-name">${e(account.user?.name||"حسابي")}</span></a></div></header>`;
+ return `<header class="rz-topbar"><a class="rz-brand" href="#/dashboard">${logo()}</a><button class="rz-icon-link rz-menu-trigger" data-action="student-menu" aria-label="المزيد من أدوات الطالب" aria-controls="app-side" aria-expanded="false">${icon("menu")}</button><div class="rz-top-context"><span class="rz-live-dot"></span><span>مساحة تعلّمك</span></div><div class="rz-top-actions">${admin?`<a class="rz-icon-link" href="#/admin" aria-label="الإدارة">${icon("settings")}</a>`:""}<button class="rz-icon-link theme-toggle" data-action="theme" aria-label="تبديل الوضع الليلي">${icon(document.documentElement.dataset.theme==="dark"?"sun":"moon")}</button><a class="rz-profile" href="#/subscription"><span class="rz-avatar">${initial()}</span><span class="rz-profile-name">${e(account.user?.name||"حسابي")}</span></a></div></header>`;
 }
 export function studentSidebar(active){
  const current=activeOf(active);
- return `<aside class="rz-sidebar" id="app-side"><div class="rz-side-caption">القائمة الرئيسية</div><nav>${groups.map(([title,items])=>`<section class="rz-nav-group"><h2>${title}</h2>${items.map(([id,ico,label])=>`<a href="#/${id}" class="${current===id?"is-active":""}" ${current===id?'aria-current="page"':""}>${icon(ico)}<span>${label}</span>${current===id?'<i></i>':""}</a>`).join("")}</section>`).join("")}</nav><div class="rz-sidebar-bottom"><a href="#/subscription">${icon("user")}<span>الاشتراك والحساب</span></a><a href="#/learning-settings">${icon("sliders")}<span>إعدادات التعلّم</span></a><a href="#/">${icon("home")}<span>العودة إلى رُزمة</span></a><button data-action="logout">${icon("logout")}<span>تسجيل الخروج</span></button></div></aside>`;
+ return `<aside class="rz-sidebar" id="app-side"><nav class="rz-student-links" aria-label="قائمة الطالب">${groups.map(([title,items])=>`<section class="rz-nav-group"><h2>${title}</h2>${items.map(([id,ico,label])=>`<a href="#/${id}" class="${current===id?"is-active":""}" ${current===id?'aria-current="page"':""}>${icon(ico)}<span>${label}</span>${current===id?'<i></i>':""}</a>`).join("")}</section>`).join("")}</nav><div class="rz-sidebar-bottom"><a href="#/subscription">${icon("user")}<span>الاشتراك والحساب</span></a><a href="#/learning-settings">${icon("sliders")}<span>إعدادات التعلّم</span></a><a href="#/">${icon("home")}<span>العودة إلى رُزمة</span></a><button data-action="logout">${icon("logout")}<span>تسجيل الخروج</span></button></div></aside>`;
 }
 export function studentTabbar(active){
  const current=activeOf(active);
