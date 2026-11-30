@@ -196,3 +196,18 @@
   .rz-student-app .rz-sidebar { width: min(310px, 86vw); }
   .rz-student-app .rz-mobile-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.rz-marketing-overview { background: var(--study-surface); border: 1px solid var(--study-line); border-radius: 18px; padding: 18px; }
+.rz-marketing-overview ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rz-marketing-overview li { display: flex; align-items: center; gap: 8px; color: var(--study-ink); }
+.rz-marketing-overview li span { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 8px; background: var(--study-soft); color: var(--study-accent); }
+.rz-marketing-overview svg { width: 18px; height: 18px; }
+.rz-marketing-benefits { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 220px),1fr)); gap: 14px; }
+.rz-marketing-benefits h3 { margin: 0; }
+.rz-marketing-benefits .rz-sample-icon { width: 40px; height: 40px; }
+.rz-student-entry { max-width: 980px; margin: auto; }
+@media (max-width: 370px) {
+  .rz-marketing-overview { padding: 10px; }
+  .rz-marketing-overview ul { gap: 8px; }
+  .rz-marketing-overview li { font-size: .85rem; }
+}

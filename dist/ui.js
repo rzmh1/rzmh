@@ -57,18 +57,8 @@ export const logo = () => {
   return `<a href="#/" class="logo ${original && dark ? "logo--variants" : ""}" aria-label="رُزمة، الرئيسية">${original ? `<img class="logo-original" src="${original}" alt="شعار رُزمة">${dark ? `<img class="logo-dark" src="${dark}" alt="شعار رُزمة">` : ""}` : `<span class="logo-mark">${icon("layers")}</span><span>${e(db.brand.name)}</span><i>RUZMAH</i>`}</a>`;
 };
 export function header() {
-  const space =
-      account.user?.role === "admin"
-        ? "admin"
-        : account.entitled
-          ? "dashboard"
-          : "subscription",
-    label =
-      account.user?.role === "admin"
-        ? "الإدارة"
-        : account.entitled
-          ? "منصة الطالب"
-          : "حسابي المجاني";
+  const space = account.user?.role === "admin" ? "admin" : "dashboard";
+  const label = account.user?.role === "admin" ? "الإدارة" : "منصة الطالب";
   const config = storeConfig(db),
     features = config.sections.some((s) => s.id === "features" && s.visible);
   return `<header class="site-header"><div class="container header-inner">${logo()}<nav id="main-nav" aria-label="التنقل الرئيسي"><a href="#/" class="nav-home">الرئيسية</a><details class="nav-dropdown"><summary>الأقسام ${icon("down")}</summary><div class="dropdown-panel">${visibleSections()
@@ -78,7 +68,7 @@ export function header() {
     )
     .join(
       "",
-    )}<a href="#/sections">${icon("layers")}<span>كل الأقسام والدورات</span>${icon("arrow")}</a></div></details><a href="#/instructors">المدرسون</a>${features ? '<a href="#/?section=features">المميزات</a>' : ""}<a href="#/updates">التحديثات</a><a href="#/pricing">الباقات</a><a class="nav-auth-link" href="#/${account.user ? space : "login"}">${account.user ? label : "تسجيل الدخول"} ${icon("arrow")}</a></nav><div class="header-actions"><button class="icon-btn theme-toggle" data-action="theme" aria-label="تبديل الوضع الليلي">${icon(document.documentElement.dataset.theme === "dark" ? "sun" : "moon")}</button>${!account.user ? '<a href="#/login" class="login-link">تسجيل الدخول</a>' : ""}<a href="#/${account.user ? space : "signup"}" class="btn btn-dark btn-sm">${account.user ? label : "إنشاء حساب مجاني"} ${icon("arrow")}</a><button class="icon-btn mobile-toggle" data-action="mobile-menu" aria-label="فتح قائمة التنقل" aria-controls="main-nav" aria-expanded="false">${icon("menu")}</button></div></div></header>`;
+    )}<a href="#/sections">${icon("layers")}<span>كل الأقسام والدورات</span>${icon("arrow")}</a></div></details><a href="#/instructors">المدرسون</a>${features ? '<a href="#/?section=features">المميزات</a>' : ""}<a href="#/updates">التحديثات</a><a href="#/pricing">الباقات</a><a class="nav-auth-link" href="#/${space}">${label} ${icon("arrow")}</a></nav><div class="header-actions"><button class="icon-btn theme-toggle" data-action="theme" aria-label="تبديل الوضع الليلي">${icon(document.documentElement.dataset.theme === "dark" ? "sun" : "moon")}</button>${!account.user ? '<a href="#/login" class="login-link">تسجيل الدخول</a>' : ""}<a href="#/${space}" class="btn btn-dark btn-sm">${label} ${icon("arrow")}</a><button class="icon-btn mobile-toggle" data-action="mobile-menu" aria-label="فتح قائمة التنقل" aria-controls="main-nav" aria-expanded="false">${icon("menu")}</button></div></div></header>`;
 }
 export const footer = () => {
   const email = storeConfig(db).supportEmail;

@@ -415,3 +415,22 @@ test('student navigation and long Arabic course labels fit desktop, laptop, tabl
     }
   }
 });
+
+test('marketing home leads to student entry and keeps the trial inside the signed-in area', async ({ page, app }) => {
+  await page.goto(app.url + "/");
+  await expect(page.locator("main h1")).toHaveText("منصة رُزمة للقدرات والتحصيلي");
+  await expect(page.locator("main")).not.toContainText("جرّب درسًا مجانيًا");
+  await expect(page.locator("header a", { hasText: "إنشاء حساب مجاني" })).toHaveCount(0);
+  await page.locator("main").getByRole("link", { name: "منصة الطالب" }).click();
+  await expect(page.locator("main h1")).toHaveText("منصة الطالب");
+  await page.getByRole("link", { name: "فتح حساب طالب" }).click();
+  const form = page.locator("#auth-form");
+  await form.locator("[name=name]").fill("طالب تجربة المتجر");
+  await form.locator("[name=email]").fill(randomUUID() + "@example.test");
+  await form.locator("[name=password]").fill(app.password);
+  await form.locator("button[type=submit]").click();
+  await expect(page).toHaveURL(/#\/dashboard$/);
+  await expect(page.locator("main")).toContainText("المحتوى المتاح لحسابك");
+  await page.getByRole("link", { name: "افتح المعاينة" }).first().click();
+  await expect(page).toHaveURL(/#\/lesson\//);
+});

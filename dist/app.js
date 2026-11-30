@@ -7,7 +7,7 @@ import {
   storeTrackPage,
   mountCatalog,
 } from "./store-catalog.js";
-import { afterAuthRoute, authLink } from "./course-policy.js";
+import { afterAuthRoute, authLink, previewLessonId } from "./course-policy.js";
 import { learningPage, mountLearning } from "./learning.js";
 import { mountLessonStudy } from "./lesson-study.js";
 import { updatesPage, mountStorefront } from "./storefront.js";
@@ -214,7 +214,24 @@ export function render(scroll = true) {
     "tutor",
     "leaks",
   ];
-  if (privatePages.includes(r) && !account.user) {
+  if (r === "dashboard" && !account.user) {
+    content = `<section class="panel rz-student-entry">
+      <h1>منصة الطالب</h1><p>سجّل دخولك أو افتح حسابًا للوصول إلى محتوى رُزمة.</p>
+      <div class="hero-actions">${btn("تسجيل الدخول", authLink(false, "/dashboard"))}
+        ${btn("فتح حساب طالب", authLink(true, "/dashboard"), "outline")}</div></section>`;
+  } else if (r === "dashboard" && !account.entitled && account.user?.role !== "admin") {
+    const previews = visibleCourses().flatMap(course => {
+      const preview = previewLessonId(course);
+      const lesson = course.lessons.find(item => item.id === preview);
+      return lesson ? [{ course, lesson }] : [];
+    });
+    content = `<section class="rz-student-entry"><h1>منصة الطالب</h1><p>المحتوى المتاح لحسابك.</p>
+      <div class="rz-design-grid">${previews.map(({ course, lesson }) => `<article class="rz-preview-course">
+        <h2>${e(lesson.title)}</h2><p>${e(course.title)}</p>
+        ${btn("افتح المعاينة", "#/lesson/" + encodeURIComponent(course.id) + "/" + encodeURIComponent(lesson.id), "outline")}
+      </article>`).join("") || "<p>ما فيه معاينات منشورة حاليًا.</p>"}</div>
+      <div class="hero-actions spaced">${btn("حسابي", "#/subscription", "outline")} ${btn("استعرض الباقات", "#/pricing", "outline")}</div></section>`;
+  } else if (privatePages.includes(r) && !account.user) {
     content = empty(
       "مساحتك تبدأ بحسابك.",
       "سجّل الدخول لحفظ تقدمك والوصول لأدوات المذاكرة.",
