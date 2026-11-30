@@ -2,7 +2,7 @@ const SHELL_CACHE = "ruzmah-offline-shell-v1";
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
-    await cache.add("/offline.html");
+    await cache.addAll(["/offline.html", "/offline-player.js"]);
     await self.skipWaiting();
   })());
 });
@@ -15,9 +15,21 @@ self.addEventListener("activate", event => {
 });
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET" || request.mode !== "navigate") return;
+  if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === "/offline-player.js") {
+    event.respondWith((async () => {
+      const cache = await caches.open(SHELL_CACHE);
+      const saved = await cache.match("/offline-player.js");
+      if (saved) return saved;
+      const response = await fetch(request);
+      if (response.ok) await cache.put("/offline-player.js", response.clone());
+      return response;
+    })());
+    return;
+  }
+  if (request.mode !== "navigate") return;
   event.respondWith((async () => {
     try {
       return await fetch(request);
