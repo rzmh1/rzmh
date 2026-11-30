@@ -1,49 +1,57 @@
-import { db, escape as e, visibleSections, visibleCourses } from "./data.js";
-import { icon, btn } from "./ui.js";
-import { paymentNotice, subscriptionSection, storefrontSection } from "./storefront.js";
+import { db, escape as e, visibleSections } from "./data.js";
+import { btn, icon } from "./ui.js";
 import { storeConfig, storeSections } from "./store-config.js";
 
+const features = [
+  ["book", "دورات وشروحات", "محتوى مرتب حسب المسار والمادة، من التأسيس إلى المراجعة."],
+  ["target", "تدريب واختبارات", "بنك أسئلة واختبارات تساعدك تعرف وين تحسّن مستواك."],
+  ["calendar", "خطة مذاكرة", "توزيع للمذاكرة بحسب موعد اختبارك والوقت اللي تقدر تخصصه."],
+  ["spark", "أدوات دراسة", "مدرّس ذكي، دفتر قصاصات، وتنزيل فيديوهات الدروس المتاحة."],
+];
+
 export function platformHome() {
-  const sections = visibleSections();
-  const courses = visibleCourses();
   const config = storeConfig(db);
-  const available = sections.filter(s => s.status !== "coming" && courses.some(c => c.sectionId === s.id));
-  const featured = config.featuredCourseIds.length
-    ? courses.filter(c => config.featuredCourseIds.includes(c.id))
-    : courses;
-  const courseList = featured.map(c => {
-    const section = sections.find(s => s.id === c.sectionId);
-    return `<a class="rz-preview-course" href="#/course/${encodeURIComponent(c.id)}">
-      <span>${e(section?.title || c.subject || "دورة")}${c.subject && c.subject !== section?.title ? " · " + e(c.subject) : ""}</span>
-      <strong>${e(c.title)}</strong><p>${e(c.description || "")}</p>
-      <span class="rz-design-link">عن الدورة ${icon("arrow")}</span></a>`;
-  }).join("");
-  const heading = (section, fallback) => e(section.title === storeSections.find(item => item.id === section.id)?.title ? fallback : section.title);
-  const benefits = [
-    ["book", "دروس ودورات", "شروحات في القدرات والتحصيلي مرتّبة حسب المادة والمستوى."],
-    ["target", "تدريب واختبارات", "بنك أسئلة واختبارات مع تصحيح ومراجعة للأخطاء."],
-    ["calendar", "خطة مذاكرة", "مهام يومية موزّعة بحسب موعد اختبارك والوقت المتاح لك."],
-    ["spark", "أدوات دراسة", "مدرّس ذكي، ودفتر قصاصات، وتنزيل للفيديوهات المرفوعة داخل رُزمة."],
-  ];
+  const sections = visibleSections();
+  const heading = (section, fallback) => e(
+    section.title === storeSections.find(item => item.id === section.id)?.title
+      ? fallback : section.title,
+  );
+  const band = (section, title, body) => `<section class="rz-intro-band" id="${section.id}">
+    <h2>${heading(section, title)}</h2>${body}
+  </section>`;
   const sectionsMarkup = {
-    exams: c => `<section class="container rz-design-section" id="exams"><h2>${heading(c, "المسارات التعليمية")}</h2><div class="rz-design-grid">${available.map(s => {
-      const count = courses.filter(c => c.sectionId === s.id).length;
-      return `<a class="rz-preview-course" href="#/section/${encodeURIComponent(s.id)}"><strong>${e(s.title)}</strong><p>${e(s.description)}</p><span class="rz-design-link">الدورات المتاحة (${count}) ${icon("arrow")}</span></a>`;
-    }).join("")}</div></section>`,
-    catalog: c => `<section class="container rz-design-section" id="catalog"><h2>${heading(c, "الدورات المنشورة")}</h2><div class="rz-design-grid">${courseList || "<p>تظهر الدورات هنا عند نشرها.</p>"}</div></section>`,
-    features: c => `<section class="container rz-design-section" id="features"><h2>${heading(c, "وش توفر لك رُزمة؟")}</h2><div class="rz-marketing-benefits">${benefits.map(([ico, title, description]) => `<article class="rz-preview-course"><span class="rz-sample-icon">${icon(ico)}</span><h3>${title}</h3><p>${description}</p></article>`).join("")}</div></section>`,
-    pricing: () => `<div class="storefront">${subscriptionSection({ marketing: true })}</div>`,
-    start: c => `<section class="container rz-design-section" id="start"><h2>${heading(c, "الوصول إلى منصة الطالب")}</h2><p>منصة الطالب تجمع الدروس والتدريب والخطة في مساحة واحدة.</p></section>`,
+    exams: section => band(section, "مسارات الاستعداد", `<div class="rz-intro-paths">${sections.map(path => `
+      <article><span class="rz-intro-path-icon">${icon(path.icon || "book")}</span>
+        <h3>${e(path.title)}</h3>
+        ${path.status === "coming" ? '<p class="rz-intro-coming">قريبًا</p>' : ""}
+        <p>${e(path.description || "")}</p>
+      </article>`).join("")}</div>`),
+    features: section => band(section, "وش توفر لك رُزمة؟", `<dl class="rz-intro-features">${features.map(([ico, title, description]) => `
+      <div><dt>${icon(ico)}<span>${title}</span></dt><dd>${description}</dd></div>`).join("")}</dl>`),
+    catalog: section => band(section, "الدورات ومصادر التعلّم", `<p>تعرّف على المواد المشروحة والمدرسين والمصادر المنشورة لكل مسار.</p>
+      <a class="rz-intro-link" href="#/sections">دليل المسارات والدورات ${icon("arrow")}</a>`),
+    pricing: section => band(section, "الباقات والأسعار", `<p>قارن مدد الاشتراك والمزايا المتاحة لكل باقة.</p>
+      <a class="rz-intro-link" href="#/pricing">عرض الباقات والأسعار ${icon("arrow")}</a>`),
+    qudrat: section => band(section, "الكمي واللفظي", "<p>يغطي مسار القدرات القسمين الكمي واللفظي، مع شروحات وتدريب لكل قسم.</p>"),
+    stages: section => band(section, "التأسيس والتدريب", "<p>تبدأ الدورات بشرح المفاهيم، ثم تنتقل إلى تطبيقها على أسئلة واختبارات.</p>"),
+    updates: section => band(section, "تحديثات المنصة", `<p>تابع المحتوى الجديد المنشور في رُزمة.</p><a class="rz-intro-link" href="#/updates">عرض التحديثات ${icon("arrow")}</a>`),
+    start: section => band(section, "الوصول إلى منصة الطالب", "<p>تسجيل الدخول وإدارة الحساب من خلال منصة الطالب.</p>"),
+    faq: section => band(section, "الأسئلة الشائعة", `<div class="rz-intro-faq">${config.faq.map(([question, answer]) => `
+      <details><summary>${e(question)}${icon("plus")}</summary><p>${e(answer)}</p></details>`).join("")}</div>`),
   };
-  return `<div class="rz-home rz-journey-home">
-    <section class="container rz-design-hero"><div class="rz-design-copy">
-      <h1>منصة رُزمة للقدرات والتحصيلي</h1>
-      <p>دورات تأسيس، وتدريب واختبارات، وخطة مذاكرة تجمع استعدادك في مكان واحد.</p>
-      <div class="hero-actions">${btn("منصة الطالب", "#/dashboard")} ${btn("استكشف المسارات", "#/sections", "outline")}</div>
-    </div>
-    <div class="rz-marketing-overview"><ul>${benefits.map(([ico, title]) => `<li><span aria-hidden="true">${icon(ico)}</span><strong>${title}</strong></li>`).join("")}</ul></div>
+
+  return `<div class="rz-home rz-intro">
+    <section class="rz-intro-hero">
+      <div class="container rz-intro-hero-inner">
+        <div class="rz-intro-copy">
+          <h1>منصة رُزمة للقدرات والتحصيلي</h1>
+          <p>منصة تعليمية تجمع شرح المواد، والتدريب على الأسئلة، وخطة المذاكرة في مكان واحد.</p>
+          ${btn("منصة الطالب", "#/dashboard")}
+        </div>
+        <div class="rz-intro-art" aria-hidden="true"><div class="rz-intro-paper"></div><div class="rz-intro-paper"></div><div class="rz-intro-paper"><span>رُزمة</span><i></i><i></i><i></i></div></div>
+      </div>
     </section>
-    ${config.sections.filter(c => c.visible).map(c => sectionsMarkup[c.id] ? sectionsMarkup[c.id](c) : storefrontSection(c)).join("")}
-    ${config.sections.some(c => c.id === "pricing" && c.visible) ? "" : `<div class="container">${paymentNotice({ marketing: true })}</div>`}
+    <div class="container rz-intro-body">${config.sections.filter(section => section.visible)
+      .map(section => sectionsMarkup[section.id]?.(section) || "").join("")}</div>
   </div>`;
 }

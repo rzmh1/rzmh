@@ -211,3 +211,41 @@
   .rz-marketing-overview ul { gap: 8px; }
   .rz-marketing-overview li { font-size: .85rem; }
 }
+
+/* Public introduction. Study UI is reached through the student entry. */
+.rz-intro-hero { background: #241834; color: #fff9ed; overflow: hidden; }
+.rz-intro-hero-inner { min-height: 465px; display: grid; grid-template-columns: 1.15fr .85fr; align-items: center; gap: clamp(20px, 6vw, 100px); padding-block: clamp(44px, 7vw, 110px); }
+.rz-intro-copy { position: relative; z-index: 1; }
+.rz-intro-copy h1 { font-size: clamp(2.3rem, 5.1vw, 4.8rem); line-height: 1.16; color: inherit; margin: 0; max-width: 13ch; }
+.rz-intro-copy p { max-width: 38ch; color: #e6d9ef; font-size: clamp(1rem, 1.65vw, 1.24rem); margin: 18px 0 26px; }
+.rz-intro-copy .btn.btn-primary { background: #e7d4ff; border-color: #e7d4ff; color: #27183b; box-shadow: none; }
+.rz-intro-copy .btn.btn-primary:hover { background: #f0e4ff; }
+.rz-intro-art { position: relative; isolation: isolate; width: min(100%, 370px); height: 275px; margin-inline: auto; }
+.rz-intro-paper { position: absolute; inset: 15% 10%; border: 1px solid #d2b6ef; border-radius: 19px; background: #8567a7; transform: rotate(-17deg) translate(-12%, 2%); }
+.rz-intro-paper:nth-child(2) { background: #c5ade0; transform: rotate(14deg) translate(10%, 8%); }
+.rz-intro-paper:nth-child(3) { background: #fff4e1; border-color: #fff4e1; color: #372449; transform: rotate(-5deg); display: flex; flex-direction: column; justify-content: center; gap: 9px; padding: 13%; box-shadow: 0 18px 50px #110c2180; }
+.rz-intro-paper span { font-size: clamp(1.7rem, 4.6vw, 3.4rem); font-weight: 800; line-height: 1; margin-block-end: 11px; }
+.rz-intro-paper i { display: block; width: 85%; height: 2px; background: #c9b5db; }
+.rz-intro-paper i:last-child { width: 50%; }
+.rz-intro-body { padding-block: 8px 40px; }
+.rz-intro-band { padding-block: clamp(24px, 4vw, 52px); border-bottom: 1px solid var(--study-line); }
+.rz-intro-band h2 { color: var(--study-ink); font-size: clamp(1.5rem, 3vw, 2.35rem); margin: 0 0 16px; }
+.rz-intro-band h3 { color: var(--study-ink); margin: 9px 0 4px; font-size: 1.16rem; }
+.rz-intro-band p, .rz-intro-features dd { color: var(--study-muted); margin: 0; max-width: 66ch; }
+.rz-intro-paths, .rz-intro-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; margin: 0; }
+.rz-intro-paths article { padding: 17px; background: var(--study-soft); border-radius: 12px; }
+.rz-intro-path-icon, .rz-intro-features dt svg, .rz-intro-link { color: var(--study-accent); }
+.rz-intro-paths .rz-intro-coming { color: var(--study-accent); font-weight: 700; font-size: .88rem; margin-bottom: 6px; }
+.rz-intro-features > div { padding: 14px; border-inline-start: 1px solid var(--study-line); }
+.rz-intro-features dt, .rz-intro-link { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.rz-intro-features dd { margin-block-start: 6px; }
+.rz-intro-link { display: inline-flex; margin-top: 10px; text-decoration: underline; text-underline-offset: 4px; }
+.rz-intro-faq details { padding-block: 10px; border-bottom: 1px solid var(--study-line); }
+.rz-intro-faq summary { cursor: pointer; display: flex; justify-content: space-between; gap: 12px; align-items: center; font-weight: 700; }
+.rz-intro-faq details p { margin-top: 8px; }
+@media (max-width: 720px) {
+  .rz-intro-hero-inner { grid-template-columns: 1fr; min-height: auto; padding-block: 36px 22px; gap: 12px; }
+  .rz-intro-copy h1 { max-width: 17ch; }
+  .rz-intro-art { height: 170px; width: min(72%, 260px); margin-inline: auto 0; }
+  .rz-intro-paper:nth-child(3) { padding: 10%; }
+}
