@@ -351,7 +351,7 @@ test('authorized lesson PDF downloads, saves on device, opens offline and clears
 test('student can download a lesson video, open the offline library and play it without a network connection',async({page,app})=>{
  const dir=await mkdtemp(join(tmpdir(),'ruzmah-offline-video-'));
  try{
-  const videoPath=join(dir,'offline-lesson.mp4');
+  const videoPath=join(dir,'النسب والتناسب — البداية.mp4');
   await exec('ffmpeg',['-nostdin','-y','-f','lavfi','-i','color=c=purple:s=320x240:d=1','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',videoPath]);
   const bytes=await readFile(videoPath);
   await login(page,app,'admin@example.test');
@@ -377,7 +377,7 @@ test('student can download a lesson video, open the offline library and play it 
   await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
   await page.context().setOffline(true);
   await page.goto(app.url+'/platform.html');
-  await expect(page.locator('#video-list')).toContainText('offline-lesson.mp4');
+  await expect(page.locator('#video-list')).toContainText('النسب والتناسب — البداية.mp4');
   await page.locator('[data-play]').click();
   await page.waitForFunction(()=>{const video=document.querySelector('#offline-player');return !!video?.currentSrc.startsWith('blob:')&&video.readyState>=1;});
   await page.context().setOffline(false);
