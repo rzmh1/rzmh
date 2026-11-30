@@ -503,6 +503,7 @@ export function createApp(cfg = config()) {
                 id: b.lastLesson.id,
                 course: cleanText(b.lastLesson.course, 100),
                 title: cleanText(b.lastLesson.title, 200),
+                ...(Number.isFinite(b.lastLesson.position) && b.lastLesson.position >= 0 && b.lastLesson.position <= 86400 ? { position: Math.floor(b.lastLesson.position) } : {}),
               }
             : s.lastLesson;
         s.selectedPlan = PLANS.some((p) => p.id === b.selectedPlan)

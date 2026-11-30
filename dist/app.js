@@ -1,3 +1,4 @@
+import { libraryPage, mountLibrary, studyCoursePage } from "./student-library.js";
 import { platformHome } from "./platform-home.js";
 import { notebookPage, mountNotebook, clearOffline, saveOffline } from "./notebook.js";
 import { mountSmartPen } from "./smart-pen.js";
@@ -50,6 +51,7 @@ if (
   navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
 }
 let trackedPage = null;
+let unmountQuestionPen = null;
 let cleanups = [],
   toastTimer,
   quiz = null,
@@ -197,6 +199,9 @@ export function render(scroll = true) {
     "dashboard",
     "welcome",
     "choose",
+    "courses",
+    "study-course",
+    "practice",
     "journey",
     "learning-settings",
     "bank",
@@ -216,28 +221,7 @@ export function render(scroll = true) {
       "user",
       btn("تسجيل الدخول", "#/login"),
     );
-  } else if (
-    account.user &&
-    !account.entitled &&
-    [
-      "notebook",
-      "scratch",
-      "dashboard",
-      "welcome",
-      "choose",
-      "journey",
-      "learning-settings",
-      "bank",
-      "tests",
-      "quiz",
-      "results",
-      "mistakes",
-      "plan",
-      "progress",
-      "tutor",
-      "leaks",
-    ].includes(r)
-  ) {
+  } else if (account.user && !account.entitled && privatePages.includes(r)) {
     content = empty(
       "منصة الطالب ضمن اشتراكك الشامل.",
       "حسابك المجاني جاهز لمعاينة المحتوى. اختر اشتراكك لبدء الدورات والخطة وأدوات المذاكرة.",
@@ -282,8 +266,10 @@ export function render(scroll = true) {
           const c = visibleCourses().find((c) => c.id === id),
             l = c?.lessons.find((l) => l.id === lid);
           if (l && account.user && !l.locked) {
-            student.lastLesson = { id: lid, course: id, title: l.title };
-            persistStudent();
+            if (student.lastLesson?.id !== lid || student.lastLesson?.course !== id) {
+              student.lastLesson = { id: lid, course: id, title: l.title };
+              persistStudent();
+            }
           }
           break;
         }
@@ -297,7 +283,13 @@ export function render(scroll = true) {
           content = learningPage("welcome");
           break;
         case "choose":
-          content = learningPage("choose");
+          content = libraryPage();
+          break;
+        case "courses":
+          content = libraryPage();
+          break;
+        case "study-course":
+          content = studyCoursePage(id);
           break;
         case "journey":
           content = learningPage("journey");
@@ -317,11 +309,12 @@ export function render(scroll = true) {
         case "discover":
           content = learningPage("discover");
           break;
+        case "practice":
         case "bank":
-          content = pages.bankPage();
+          content = pages.bankPage(r === "practice");
           break;
         case "plan":
-          content = pages.planPage();
+          content = learningPage("plan");
           break;
         case "progress":
           content = learningPage("journey");
@@ -339,7 +332,7 @@ export function render(scroll = true) {
           content = pages.resultsPage(id);
           break;
         case "notebook":
-          content = notebookPage();
+          content = notebookPage(id);
           break;
         case "scratch":
           content = pages.scratchPage();
@@ -419,21 +412,21 @@ export function render(scroll = true) {
   if (["admin","admin-login"].includes(r) && account.user?.role === "admin")
     cleanups.push(mountAdmin(toast, render));
   if (r === "tutor" && account.user) cleanups.push(mountTutor(toast));
-  if (r === "leaks" && account.user) cleanups.push(mountLeaks(toast));
+  if (r === "leaks" && account.user) cleanups.push(mountLeaks(toast, id));
   if (r === "payment")
     void loadPaymentStatus(toast).then((cleanup) => cleanups.push(cleanup));
   if (["terms", "privacy", "refund", "cookies"].includes(r))
     cleanups.push(mountPolicyPage(r));
   void mountCustom(r);
   if (r === "scratch") cleanups.push(mountDrawing(toast));
-  if (r === "notebook" && account.user) cleanups.push(mountNotebook(toast));
-  if (appSpace && ["lesson","bank","tests","results"].includes(r)) cleanups.push(mountSmartPen(toast));
+  if (r === "notebook" && account.user) cleanups.push(mountNotebook(toast, id));
+  if (appSpace && ["lesson","quiz","results"].includes(r)) cleanups.push(mountSmartPen(toast));
   const learningKinds = {
     dashboard: "journey",
     progress: "journey",
     journey: "journey",
     welcome: "welcome",
-    choose: "choose",
+    plan: "plan",
     "learning-settings": "settings",
     instructors: "instructors",
     instructor: "instructor",
@@ -455,7 +448,8 @@ export function render(scroll = true) {
     ].includes(r)
   )
     cleanups.push(mountCatalog());
-  if (r === "bank" && account.user) {
+  if (["courses", "choose"].includes(r) && document.querySelector("#library-courses")) cleanups.push(mountLibrary());
+  if (["bank", "practice"].includes(r) && document.querySelector("#question-list")) {
     const params = new URLSearchParams(location.hash.split("?")[1] || "");
     const selectedTrack = db.tracks?.find((t) => t.id === params.get("track"));
     if (selectedTrack) {
@@ -475,6 +469,7 @@ export function render(scroll = true) {
     document.querySelector("#question-section").value = bankFilter.section;
     document.querySelector("#question-subject").value = bankFilter.subject;
     filterBank();
+    cleanups.push(() => { unmountQuestionPen?.(); unmountQuestionPen = null; });
   }
   if (r === "section") filterSection(id);
   if (r === "quiz" && quiz) {
@@ -501,8 +496,21 @@ export function render(scroll = true) {
   if (r === "lesson") {
     if (account.user) { cleanups.push(mountLessonStudy(toast));  }
     const params = new URLSearchParams(location.hash.split("?")[1] || ""),
-      start = Number(params.get("start"));
+      start = Number(params.get("start") ?? student.lastLesson?.position);
     const video = document.querySelector(".lesson-video");
+    if (video && account.user) {
+      const checkpoint = () => {
+        if (student.lastLesson?.id !== lid || student.lastLesson?.course !== id || !Number.isFinite(video.currentTime)) return;
+        const position = Math.floor(video.currentTime);
+        if (position <= 0 || position === student.lastLesson.position) return;
+        student.lastLesson.position = position;
+        void persistStudent();
+      };
+      const timer = setInterval(() => { if (!video.paused) checkpoint(); }, 10000);
+      video.addEventListener("pause", checkpoint);
+      video.addEventListener("seeked", checkpoint);
+      cleanups.push(() => { clearInterval(timer); video.removeEventListener("pause", checkpoint); video.removeEventListener("seeked", checkpoint); checkpoint(); });
+    }
     if (video && start > 0)
       video.addEventListener(
         "loadedmetadata",
@@ -551,6 +559,8 @@ function filterSection(id) {
 function filterBank() {
   const target = document.querySelector("#question-list");
   if (!target) return;
+  unmountQuestionPen?.();
+  unmountQuestionPen = null;
   const f = bankFilter;
   const qs = visibleQuestions().filter(
     (q) =>
@@ -561,9 +571,15 @@ function filterBank() {
       (!f.questions?.length || f.questions.includes(q.id)) &&
       (!f.question || q.id === f.question),
   );
+  f.index = Math.max(0, Math.min(f.index || 0, qs.length - 1));
   target.innerHTML =
-    qs.map((q) => pages.questionCard(q)).join("") ||
+    (qs.length ? `<div class="study-question-nav"><span aria-live="polite">السؤال ${f.index + 1} من ${qs.length}</span><div><button type="button" class="btn btn-outline btn-sm" data-bank-step="-1" ${!f.index ? "disabled" : ""}>السابق</button> <button type="button" class="btn btn-outline btn-sm" data-bank-step="1" ${f.index === qs.length - 1 ? "disabled" : ""}>التالي</button></div></div>${pages.questionCard(qs[f.index])}` : "") ||
     empty("جرّب كلمة أو مادة أخرى", "لا توجد أسئلة تطابق هذا البحث.", "search");
+  const question = qs[f.index];
+  if (question && inStudentSpace(route()[0])) {
+    const scope = question.id === visibleQuestions()[0]?.id ? "bank" : "bank/" + question.id;
+    unmountQuestionPen = mountSmartPen(toast, target.querySelector(".question-card"), scope);
+  }
 }
 async function answer(id, choice) {
   try {
@@ -589,6 +605,12 @@ document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("button");
   if (!b) return;
   const d = b.dataset;
+  if (d.bankStep) {
+    bankFilter.index = (bankFilter.index || 0) + Number(d.bankStep);
+    filterBank();
+    document.querySelector("#question-list h3")?.focus({preventScroll:true});
+    return;
+  }
   if (d.action === "theme") {
     const dark = document.documentElement.dataset.theme !== "dark";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -610,7 +632,7 @@ document.addEventListener("click", async (ev) => {
     const root = document.querySelector(".rz-student-app");
     const opened = root?.classList.toggle("menu-open") || false;
     document.querySelector(".rz-menu-trigger")?.setAttribute("aria-expanded", opened);
-    document.querySelector(".rz-menu-trigger")?.setAttribute("aria-label", opened ? "إغلاق القائمة" : "فتح القائمة");
+    document.querySelector(".rz-menu-trigger")?.setAttribute("aria-label", opened ? "إغلاق القائمة" : "المزيد من أدوات الطالب");
   }
   if (d.action === "mobile-menu") {
     const opened = document.querySelector("#main-nav").classList.toggle("open");
@@ -762,6 +784,7 @@ document.addEventListener("click", async (ev) => {
 document.addEventListener("input", (ev) => {
   if (ev.target.id === "question-search") {
     bankFilter.search = ev.target.value;
+    bankFilter.index = 0;
     filterBank();
   }
 });
@@ -774,10 +797,12 @@ document.addEventListener("change", (ev) => {
   }
   if (ev.target.id === "question-section") {
     bankFilter.section = ev.target.value;
+    bankFilter.index = 0;
     filterBank();
   }
   if (ev.target.id === "question-subject") {
     bankFilter.subject = ev.target.value;
+    bankFilter.index = 0;
     filterBank();
   }
 });
@@ -938,6 +963,7 @@ document.addEventListener("submit", async (ev) => {
   }
 });
 window.addEventListener("hashchange", () => {
+  bankFilter.index = 0;
   subjectFilter = "all";
   render();
 });

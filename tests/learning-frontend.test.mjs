@@ -9,11 +9,11 @@ import { mountLearning, learningPage, teacherCard, courseGroupName } from "../di
 import { coursePage, lessonPage } from "../dist/pages.js";
 import { mountLessonStudy } from "../dist/lesson-study.js";
 
-test("onboarding screens submit independent answers, allow skipping, and choose four different course sources", async () => {
+test("plan wizard defers writes until approval, supports skipping and saves independent sources", async () => {
   const keys = ["document", "fetch", "FormData", "location"],
     previous = Object.fromEntries(keys.map((k) => [k, globalThis[k]])),
     oldUser = account.user;
-  const root = { innerHTML: "" },
+  const root = { innerHTML: "", querySelector: () => ({focus() {}}) },
     error = { textContent: "" },
     events = {},
     requests = [];
@@ -62,6 +62,7 @@ test("onboarding screens submit independent answers, allow skipping, and choose 
       id: "choice-" + i,
       title: "دورة " + i,
       description: "محتوى منشور",
+      sectionId: "qudrat",
       trackId: i < 2 ? "qudrat-quant" : "qudrat-verbal",
       stage: i % 2 ? "training" : "foundation",
       instructorId: "source-" + i,
@@ -140,7 +141,7 @@ test("onboarding screens submit independent answers, allow skipping, and choose 
     });
     assert.equal(profile.onboardingCompleted, true);
     assert.equal(profile.onboardingStep, 7);
-    assert.equal(location.hash, "#/journey");
+    assert.equal(location.hash, "#/dashboard");
     profile = {
       onboardingStep: 0, sectionId: null, foundationStarted: null,
       foundationCompleted: null, selfLevel: "unknown", targetScore: null,
@@ -154,80 +155,27 @@ test("onboarding screens submit independent answers, allow skipping, and choose 
     for (let i = 0; i < 10 && !root.innerHTML.includes("welcome-form"); i++)
       await setImmediate();
     const answers = [
-      ["sectionId", "qudrat"],
-      ["foundationStarted", "false"],
-      ["foundationCompleted", "false"],
-      ["selfLevel", "intermediate"],
-      ["examDate", "2027-01-01"],
-      ["hours", "2"],
-      ["studyDays", "1"],
+      ["sectionId", "qudrat"], ["examDate", "2027-01-01"],
+      ["selfLevel", "intermediate"], ["customHours", "2"],
+      ["foundation", "source-0"], ["training", "source-3"], ["summary", null],
     ];
-    for (let i = 0; i < 7; i++) {
-      assert(root.innerHTML.includes(`خطوتك ${i + 1} من ٧`));
-      assert(!root.innerHTML.includes("الدرجة التي تطمح"));
+    for (const [i, [key, value]] of answers.entries()) {
+      assert(root.innerHTML.includes(`الخطوة ${i + 1} من 7`));
+      assert(!root.innerHTML.includes('name="targetScore"'));
       assert.equal((root.innerHTML.match(/<form /g) || []).length, 1);
       form.dataset.key = root.innerHTML.match(/data-key="([^"]+)"/)[1];
-      form.values =
-        i === 6
-          ? [
-              ["studyDays", "1"],
-              ["studyDays", "3"],
-              ["studyDays", "5"],
-            ]
-          : [answers[i]];
-      if (i === 3)
-        await events.click({
-          target: {
-            closest: () => ({
-              hasAttribute: (k) => k === "data-welcome-skip",
-              dataset: {},
-            }),
-          },
-        });
-      else await events.submit({ target: form, preventDefault() {} });
+      assert.equal(form.dataset.key, key === "customHours" ? "dailyMinutes" : key);
+      form.values = [[key, value]];
+      if (key !== "summary") assert.equal(requests.filter(r => r.path === "/api/learning/profile").length, 1);
+      await events.submit({ target: form, preventDefault() {} });
     }
     assert.equal(profile.dailyMinutes, 120);
-    assert.deepEqual(profile.studyDays, [1, 3, 5]);
     assert.equal(profile.targetScore, null);
-    assert.equal(profile.aiContextConsent, false);
     assert.equal(profile.onboardingCompleted, true);
-    assert.equal(location.hash, "#/choose");
-    assert.deepEqual(errors, []);
-    dispose();
-    root.innerHTML = "";
-    dispose = mountLearning(
-      "choose",
-      null,
-      (s) => errors.push(s),
-      () => {},
-    );
-    for (let i = 0; i < 10 && !root.innerHTML.includes("choices-form"); i++)
-      await setImmediate();
-    for (let i = 0; i < 4; i++) {
-      assert(root.innerHTML.includes("المصدر " + i));
-      events.change({
-        target: { name: "courseId", value: "choice-" + i, checked: true },
-      });
-    }
-    await events.submit({
-      target: {
-        id: "choices-form",
-        querySelector: () => ({ disabled: false }),
-      },
-      preventDefault() {},
-    });
-    assert.deepEqual(selected, [
-      "choice-0",
-      "choice-1",
-      "choice-2",
-      "choice-3",
-    ]);
-    assert.equal(location.hash, "#/journey");
-    assert.equal(
-      requests.filter((r) => r.path === "/api/learning/profile").length,
-      8,
-    );
-    assert.deepEqual(errors, []);
+    assert.equal(location.hash, "#/plan");
+    assert.deepEqual(selected, ["choice-0", "choice-3"]);
+    assert.equal(requests.filter(r => r.path === "/api/learning/profile").length, 3);
+    assert.deepEqual(errors, ["حُفظت خطتك"]);
   } finally {
     dispose();
     account.user = oldUser;

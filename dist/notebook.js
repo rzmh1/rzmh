@@ -2,7 +2,15 @@ import { api, account } from './api.js';
 import { escape as e } from './data.js';
 import { empty, icon } from './ui.js';
 
-export const notebookPage = () => `<div class="page-heading"><span class="eyebrow">أفكارك محفوظة</span><h1>دفتري وتنزيلاتي</h1><p>قصاصات محفوظة في حسابك، وفيديوهات وملفات اخترت الاحتفاظ بها على هذا الجهاز.</p></div><div class="notebook-tabs"><a class="btn btn-outline" href="#/scratch">${icon('pen')} افتح ورقة المسودة</a><a class="btn btn-outline" href="/offline.html">مشغل الفيديوهات دون إنترنت</a></div><div id="notebook-root" aria-live="polite">جارٍ فتح الدفتر…</div>`;
+export const notebookPage = (view = "") => {
+  const clips = view === "clips", downloads = view === "downloads";
+  return `<header class="study-heading"><h1>${clips ? "دفتر القصاصات" : downloads ? "تنزيلاتي" : "دفتري وتنزيلاتي"}</h1></header>
+    <nav class="notebook-tabs" aria-label="دفتر الطالب"><a class="btn btn-outline" href="#/notebook/clips" ${clips ? 'aria-current="page"' : ""}>دفتر القصاصات</a>
+    <a class="btn btn-outline" href="#/notebook/downloads" ${downloads ? 'aria-current="page"' : ""}>تنزيلاتي</a>
+    ${downloads ? "" : '<a class="btn btn-outline" href="#/scratch">افتح ورقة المسودة</a>'}
+    ${clips ? "" : '<a class="btn btn-outline" href="/offline.html">مشغّل دون إنترنت</a>'}</nav>
+    <div id="notebook-root" aria-live="polite">جارٍ التحميل…</div>`;
+};
 export const cacheName = () => 'ruzmah-files-' + account.user.id;
 const cacheUrl = (kind,id) => new URL('/offline-'+kind+'/'+encodeURIComponent(id),location.origin).href;
 
@@ -69,21 +77,21 @@ export async function clearOffline() {
   localStorage.removeItem('ruzmah-pending-tutor-image');
 }
 
-export function mountNotebook(toast) {
+export function mountNotebook(toast, view = "") {
   const root=document.querySelector('#notebook-root');
   let disposed=false;
   async function load(){
     try {
-      const items=await api('/api/notebook');
-      const cache='caches' in window?await caches.open(cacheName()):null;
+      const items=view === 'downloads' ? [] : await api('/api/notebook');
+      const cache=view !== 'clips' && 'caches' in window?await caches.open(cacheName()):null;
       const keys=cache?await cache.keys():[];
       const videos=keys.filter(k=>new URL(k.url).pathname.startsWith('/offline-video/'));
       const files=keys.filter(k=>new URL(k.url).pathname.startsWith('/offline-file/'));
       if(disposed)return;
-      root.innerHTML=`<div class="section-heading"><h2>قصاصاتي</h2><span>${items.length} / ١٠٠ قصاصة</span></div><div class="notebook-grid">${items.map(i=>`<article class="panel notebook-card" data-note="${e(i.id)}"><img data-note-image="${e(i.id)}" alt="${e(i.title)}" loading="lazy"><input aria-label="عنوان القصاصة" value="${e(i.title)}" maxlength="120"><time>${new Date(i.created_at).toLocaleDateString('ar-SA')}</time><div class="table-actions"><button class="btn btn-outline btn-sm" data-note-action="rename">حفظ العنوان</button><button class="btn btn-primary btn-sm" data-note-action="tutor">للـمدرس</button><button class="btn btn-outline btn-sm" data-note-action="download">تنزيل</button><button class="btn btn-outline btn-sm danger" data-note-action="delete">حذف</button></div></article>`).join('')}</div>${!items.length?empty('دفترك ينتظر أول فكرة','استخدم أداة القص أثناء المذاكرة ثم اختر الحفظ في الدفتر.','book'):''}
-      <div class="section-heading spaced"><h2>الفيديوهات المحفوظة دون إنترنت</h2><span>${videos.length} فيديو</span></div>
+      root.innerHTML=`<section ${view === "downloads" ? "hidden" : ""}><div class="section-heading"><h2>قصاصاتي</h2><span>${items.length} / ١٠٠ قصاصة</span></div><div class="notebook-grid">${items.map(i=>`<article class="panel notebook-card" data-note="${e(i.id)}"><img data-note-image="${e(i.id)}" alt="${e(i.title)}" loading="lazy"><input aria-label="عنوان القصاصة" value="${e(i.title)}" maxlength="120"><time>${new Date(i.created_at).toLocaleDateString('ar-SA')}</time><div class="table-actions"><button class="btn btn-outline btn-sm" data-note-action="rename">حفظ العنوان</button><button class="btn btn-primary btn-sm" data-note-action="tutor">للـمدرس</button><button class="btn btn-outline btn-sm" data-note-action="download">تنزيل</button><button class="btn btn-outline btn-sm danger" data-note-action="delete">حذف</button></div></article>`).join('')}</div>${!items.length?empty('دفترك ينتظر أول فكرة','استخدم أداة القص أثناء المذاكرة ثم اختر الحفظ في الدفتر.','book'):''}
+      </section><section ${view === "clips" ? "hidden" : ""}><div class="section-heading spaced"><h2>الفيديوهات المحفوظة دون إنترنت</h2><span>${videos.length} فيديو</span></div>
       ${videos.map((key,i)=>{const id=decodeURIComponent(new URL(key.url).pathname.split('/').pop());return `<div class="panel list-row"><span data-video-title="${i}">فيديو محفوظ</span><div class="table-actions"><a class="btn btn-primary btn-sm" href="/offline.html#video=${encodeURIComponent(id)}">تشغيل دون إنترنت</a><button class="btn btn-outline danger btn-sm" data-offline-video-delete="${e(id)}">حذف</button></div></div>`;}).join('')||'<p class="muted">لم تحفظ فيديوهات على هذا الجهاز بعد.</p>'}
-      <div class="section-heading spaced"><h2>الملفات على هذا الجهاز</h2></div><p class="muted">ملفات الدروس المحفوظة على هذا الجهاز.</p>${files.map((f,i)=>`<div class="panel list-row"><span data-file-title="${i}"></span><div class="table-actions"><button class="btn btn-outline" data-file-open="${i}">تنزيل الملف</button><button class="btn btn-outline danger" data-file-delete="${i}">حذف النسخة</button></div></div>`).join('')||'<p>لم تحفظ ملفات على هذا الجهاز بعد.</p>'}`;
+      <div class="section-heading spaced"><h2>الملفات على هذا الجهاز</h2></div><p class="muted">ملفات الدروس المحفوظة على هذا الجهاز.</p>${files.map((f,i)=>`<div class="panel list-row"><span data-file-title="${i}"></span><div class="table-actions"><button class="btn btn-outline" data-file-open="${i}">تنزيل الملف</button><button class="btn btn-outline danger" data-file-delete="${i}">حذف النسخة</button></div></div>`).join('')||'<p>لم تحفظ ملفات على هذا الجهاز بعد.</p>'}</section>`;
       for(const i of items){const note=await api('/api/notebook/'+i.id);if(disposed)return;const img=root.querySelector(`[data-note-image="${i.id}"]`);if(img)img.src=note.image;}
       for(let i=0;i<videos.length;i++){
         const response=await cache.match(videos[i]);
@@ -96,13 +104,14 @@ export function mountNotebook(toast) {
         if(disposed)return;
         root.querySelector(`[data-file-title="${i}"]`).textContent=name;
         root.querySelector(`[data-file-open="${i}"]`).onclick=async()=>{const a=document.createElement('a'),url=URL.createObjectURL(await response.blob());a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-        root.querySelector(`[data-file-delete="${i}"]`).onclick=async()=>{await cache.delete(files[i]);await load();};
+        root.querySelector(`[data-file-delete="${i}"]`).onclick=async()=>{if(confirm('تحذف النسخة المحلية من الملف؟')){await cache.delete(files[i]);await load();}};
       }
     } catch(err){if(!disposed){root.textContent=err.message;toast(err.message);}}
   }
   async function click(ev){
     const videoDelete=ev.target.closest('[data-offline-video-delete]');
     if(videoDelete){
+      if (!confirm('تحذف نسخة الفيديو من هذا الجهاز؟')) return;
       videoDelete.disabled=true;
       try{
         const cache=await caches.open(cacheName());
@@ -114,7 +123,7 @@ export function mountNotebook(toast) {
     const b=ev.target.closest('[data-note-action]');if(!b)return;
     const card=b.closest('[data-note]'),id=card.dataset.note;b.disabled=true;
     try{
-      if(b.dataset.noteAction==='delete'){await api('/api/notebook/'+id,{method:'DELETE',body:{}});await load();}
+      if(b.dataset.noteAction==='delete' && confirm('تحذف القصاصة من حسابك؟')){await api('/api/notebook/'+id,{method:'DELETE',body:{}});await load();}
       if(b.dataset.noteAction==='rename'){await api('/api/notebook/'+id,{method:'PATCH',body:{title:card.querySelector('input').value}});toast('حُفظ العنوان');}
       if(['tutor','download'].includes(b.dataset.noteAction)){
         const note=await api('/api/notebook/'+id);
