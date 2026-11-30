@@ -1,8 +1,11 @@
 import { test as base, expect } from '@playwright/test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+const exec = promisify(execFile);
 import { once } from 'node:events';
 import { createApp } from '../../server/index.mjs';
 import { config } from '../../server/config.mjs';
@@ -343,4 +346,46 @@ test('authorized lesson PDF downloads, saves on device, opens offline and clears
  await page.context().setOffline(false);
  await page.locator('[data-action=logout]').click();await expect(page.locator('[data-action=logout]')).toHaveCount(0);
  expect(await page.evaluate(()=>caches.keys().then(keys=>keys.filter(k=>k.startsWith('ruzmah-files-'))))).toEqual([]);
+});
+
+test('student can download a lesson video, open the offline library and play it without a network connection',async({page,app})=>{
+ const dir=await mkdtemp(join(tmpdir(),'ruzmah-offline-video-'));
+ try{
+  const videoPath=join(dir,'offline-lesson.mp4');
+  await exec('ffmpeg',['-nostdin','-y','-f','lavfi','-i','color=c=purple:s=320x240:d=1','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',videoPath]);
+  const bytes=await readFile(videoPath);
+  await login(page,app,'admin@example.test');
+  const csrf=await page.evaluate(()=>fetch('/api/session').then(r=>r.json()).then(s=>s.csrf));
+  const headers={'X-CSRF-Token':csrf,Origin:app.url};
+  const initialized=await page.request.post(app.url+'/api/admin/assets/init',{headers,data:{name:'offline-lesson.mp4',mime:'video/mp4',size:bytes.length,courseId:'quant-basics',lessonId:'ratios'}});
+  expect(initialized.status()).toBe(200);
+  const asset=await initialized.json();
+  expect((await page.request.put(app.url+'/api/admin/assets/'+asset.id+'/bytes',{headers,data:bytes})).status()).toBe(200);
+  expect((await page.request.post(app.url+'/api/admin/assets/'+asset.id+'/complete',{headers,data:{parts:[]}})).status()).toBe(200);
+  await expect.poll(()=>app.store.db.prepare('SELECT status FROM assets WHERE id=?').get(asset.id)?.status,{timeout:20000}).toBe('ready');
+  expect((await page.request.post(app.url+'/api/admin/assets/'+asset.id+'/link',{headers,data:{courseId:'quant-basics',lessonId:'ratios'}})).status()).toBe(200);
+
+  await login(page,app,'student@example.test');
+  await page.goto(app.url+'/#/lesson/quant-basics/ratios');
+  await expect(page.locator('[data-offline-video="'+asset.id+'"]')).toBeVisible();
+  await page.locator('[data-offline-video="'+asset.id+'"]').click();
+  await expect(page.locator('#toast')).toContainText('اكتمل تنزيل الفيديو');
+  const cachedVideo=await page.evaluate(async id=>{for(const name of await caches.keys()){if(!name.startsWith('ruzmah-files-'))continue;const cache=await caches.open(name);for(const request of await cache.keys())if(new URL(request.url).pathname==='/offline-video/'+id)return true;}return false;},asset.id);
+  expect(cachedVideo).toBe(true);
+  await page.goto(app.url+'/offline.html');
+  await expect(page.locator('#video-list')).toContainText('النسب والتناسب — البداية.mp4');
+  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+  await page.context().setOffline(true);
+  await page.goto(app.url+'/platform.html');
+  await expect(page.locator('#video-list')).toContainText('النسب والتناسب — البداية.mp4');
+  await page.locator('[data-play]').click();
+  await page.waitForFunction(()=>{const video=document.querySelector('#offline-player');return !!video?.currentSrc.startsWith('blob:')&&video.readyState>=1;});
+  await page.context().setOffline(false);
+  await page.goto(app.url+'/platform.html');
+  await page.locator('[data-action=logout]').click();
+  await expect(page.locator('[data-action=logout]')).toHaveCount(0);
+  expect(await page.evaluate(()=>caches.keys().then(keys=>keys.filter(k=>k.startsWith('ruzmah-files-'))))).toEqual([]);
+ }finally{
+  await rm(dir,{recursive:true,force:true});
+ }
 });

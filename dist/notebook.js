@@ -2,21 +2,73 @@ import { api, account } from './api.js';
 import { escape as e } from './data.js';
 import { empty, icon } from './ui.js';
 
-export const notebookPage = () => `<div class="page-heading"><span class="eyebrow">أفكارك محفوظة</span><h1>دفتري وتنزيلاتي</h1><p>قصاصات محفوظة في حسابك، وملفات اخترت الاحتفاظ بها على هذا الجهاز.</p></div><div class="notebook-tabs"><a class="btn btn-outline" href="#/scratch">${icon('pen')} افتح ورقة المسودة</a></div><div id="notebook-root" aria-live="polite">جارٍ فتح الدفتر…</div>`;
+export const notebookPage = () => `<div class="page-heading"><span class="eyebrow">أفكارك محفوظة</span><h1>دفتري وتنزيلاتي</h1><p>قصاصات محفوظة في حسابك، وفيديوهات وملفات اخترت الاحتفاظ بها على هذا الجهاز.</p></div><div class="notebook-tabs"><a class="btn btn-outline" href="#/scratch">${icon('pen')} افتح ورقة المسودة</a><a class="btn btn-outline" href="/offline.html">مشغل الفيديوهات دون إنترنت</a></div><div id="notebook-root" aria-live="polite">جارٍ فتح الدفتر…</div>`;
 export const cacheName = () => 'ruzmah-files-' + account.user.id;
-export async function saveOffline(id, name) {
-  const response = await fetch('/api/media/'+encodeURIComponent(id),{credentials:'same-origin'});
-  if (!response.ok) throw Error('تعذر تنزيل الملف أو انتهت صلاحية الوصول');
-  const blob=await response.blob();
-  if(blob.size>30*1024*1024) throw Error('الحفظ على الجهاز يدعم ملفات حتى ٣٠ ميجابايت');
-  const cache=await caches.open(cacheName());
-  await cache.put('/offline-file/'+encodeURIComponent(id),new Response(blob,{headers:{'Content-Type':blob.type,'X-Ruzmah-Name':encodeURIComponent(name)}}));
+const cacheUrl = (kind,id) => new URL('/offline-'+kind+'/'+encodeURIComponent(id),location.origin).href;
+
+export async function saveOffline(id, name, { kind = 'file', onProgress = () => {} } = {}) {
+  if (!('caches' in window)) throw Error('ميزة الحفظ دون إنترنت غير مدعومة في هذا المتصفح');
+  const cache = await caches.open(cacheName());
+  const key = cacheUrl(kind === 'video' ? 'video' : 'file', id);
+  if (await cache.match(key)) return { alreadySaved: true };
+  if (kind === 'video' && navigator.storage?.persist) {
+    try { await navigator.storage.persist(); } catch {}
+  }
+  const safeName = String(name || (kind === 'video' ? 'فيديو الدرس.mp4' : 'ملف تعليمي'))
+    .replace(/[\\/:*?"<>|]/g, '-').slice(0, 140);
+  const response = await fetch('/api/media/'+encodeURIComponent(id)+(kind === 'video' ? '?offline=1' : ''), {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  if (!response.ok) throw Error(response.status === 403 ? 'لا تملك صلاحية تنزيل هذا الفيديو' : 'تعذر تنزيل الملف أو انتهت صلاحية الوصول');
+  const mime = response.headers.get('Content-Type') || '';
+  if (kind === 'video' && !mime.startsWith('video/')) throw Error('الملف المرتبط بالدرس ليس فيديو صالحًا للتنزيل');
+  const total = Number(response.headers.get('Content-Length')) || 0;
+  if (kind !== 'video' && total > 30 * 1024 * 1024) throw Error('حفظ الملفات يدعم ملفات حتى ٣٠ ميجابايت');
+  if (kind === 'video' && total && navigator.storage?.estimate) {
+    const estimate = await navigator.storage.estimate().catch(() => null);
+    const available = estimate?.quota && Number.isFinite(estimate.usage)
+      ? estimate.quota - estimate.usage
+      : 0;
+    if (available && total > available * 0.9)
+      throw Error('المساحة المتاحة على جهازك لا تكفي لحفظ هذا الفيديو');
+  }
+  const headers = new Headers(response.headers);
+  headers.set('X-Ruzmah-Name', encodeURIComponent(safeName));
+  headers.set('X-Ruzmah-Offline-Type', kind);
+  headers.set('X-Ruzmah-Asset', id);
+  let loaded = 0;
+  if (response.body?.tee) {
+    const [cacheStream, progressStream] = response.body.tee();
+    const cacheWrite = cache.put(key, new Response(cacheStream, { status: 200, headers }));
+    const reader = progressStream.getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        loaded += value.byteLength;
+        onProgress({ loaded, total, percent: total ? Math.min(100, Math.round(loaded / total * 100)) : null });
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    await cacheWrite;
+  } else {
+    const blob = await response.blob();
+    if (kind !== 'video' && blob.size > 30 * 1024 * 1024) throw Error('حفظ الملفات يدعم ملفات حتى ٣٠ ميجابايت');
+    await cache.put(key, new Response(blob, { status: 200, headers }));
+    loaded = blob.size;
+    onProgress({ loaded, total: loaded, percent: 100 });
+  }
+  return { alreadySaved: false, size: loaded };
 }
+
 export async function clearOffline() {
   if ('caches' in window) await Promise.all((await caches.keys()).filter(k=>k.startsWith('ruzmah-files-')).map(k=>caches.delete(k)));
   sessionStorage.removeItem('ruzmah-pending-tutor-image');
   localStorage.removeItem('ruzmah-pending-tutor-image');
 }
+
 export function mountNotebook(toast) {
   const root=document.querySelector('#notebook-root');
   let disposed=false;
@@ -24,10 +76,21 @@ export function mountNotebook(toast) {
     try {
       const items=await api('/api/notebook');
       const cache='caches' in window?await caches.open(cacheName()):null;
-      const files=cache?await cache.keys():[];
+      const keys=cache?await cache.keys():[];
+      const videos=keys.filter(k=>new URL(k.url).pathname.startsWith('/offline-video/'));
+      const files=keys.filter(k=>new URL(k.url).pathname.startsWith('/offline-file/'));
       if(disposed)return;
-      root.innerHTML=`<div class="section-heading"><h2>قصاصاتي</h2><span>${items.length} / ١٠٠ قصاصة</span></div><div class="notebook-grid">${items.map(i=>`<article class="panel notebook-card" data-note="${e(i.id)}"><img data-note-image="${e(i.id)}" alt="${e(i.title)}" loading="lazy"><input aria-label="عنوان القصاصة" value="${e(i.title)}" maxlength="120"><time>${new Date(i.created_at).toLocaleDateString('ar-SA')}</time><div class="table-actions"><button class="btn btn-outline btn-sm" data-note-action="rename">حفظ العنوان</button><button class="btn btn-primary btn-sm" data-note-action="tutor">للـمدرس</button><button class="btn btn-outline btn-sm" data-note-action="download">تنزيل</button><button class="btn btn-outline btn-sm danger" data-note-action="delete">حذف</button></div></article>`).join('')}</div>${!items.length?empty('دفترك ينتظر أول فكرة','استخدم أداة القص أثناء المذاكرة ثم اختر الحفظ في الدفتر.','book'):''}<div class="section-heading spaced"><h2>الملفات على هذا الجهاز</h2></div><p class="muted">تُحفظ نسخة المتصفح حسب المساحة المتاحة وتُمسح عند الخروج. نزّل الملف للاستخدام دون اتصال بالكامل.</p>${files.map((f,i)=>`<div class="panel list-row"><span data-file-title="${i}"></span><div class="table-actions"><button class="btn btn-outline" data-file-open="${i}">تنزيل الملف</button><button class="btn btn-outline danger" data-file-delete="${i}">حذف النسخة</button></div></div>`).join('')||'<p>لم تحفظ ملفات على هذا الجهاز بعد.</p>'}`;
+      root.innerHTML=`<div class="section-heading"><h2>قصاصاتي</h2><span>${items.length} / ١٠٠ قصاصة</span></div><div class="notebook-grid">${items.map(i=>`<article class="panel notebook-card" data-note="${e(i.id)}"><img data-note-image="${e(i.id)}" alt="${e(i.title)}" loading="lazy"><input aria-label="عنوان القصاصة" value="${e(i.title)}" maxlength="120"><time>${new Date(i.created_at).toLocaleDateString('ar-SA')}</time><div class="table-actions"><button class="btn btn-outline btn-sm" data-note-action="rename">حفظ العنوان</button><button class="btn btn-primary btn-sm" data-note-action="tutor">للـمدرس</button><button class="btn btn-outline btn-sm" data-note-action="download">تنزيل</button><button class="btn btn-outline btn-sm danger" data-note-action="delete">حذف</button></div></article>`).join('')}</div>${!items.length?empty('دفترك ينتظر أول فكرة','استخدم أداة القص أثناء المذاكرة ثم اختر الحفظ في الدفتر.','book'):''}
+      <div class="section-heading spaced"><h2>الفيديوهات المحفوظة دون إنترنت</h2><span>${videos.length} فيديو</span></div>
+      ${videos.map((key,i)=>{const id=decodeURIComponent(new URL(key.url).pathname.split('/').pop());return `<div class="panel list-row"><span data-video-title="${i}">فيديو محفوظ</span><div class="table-actions"><a class="btn btn-primary btn-sm" href="/offline.html#video=${encodeURIComponent(id)}">تشغيل دون إنترنت</a><button class="btn btn-outline danger btn-sm" data-offline-video-delete="${e(id)}">حذف</button></div></div>`;}).join('')||'<p class="muted">لم تحفظ فيديوهات على هذا الجهاز بعد.</p>'}
+      <div class="section-heading spaced"><h2>الملفات على هذا الجهاز</h2></div><p class="muted">ملفات الدروس المحفوظة على هذا الجهاز.</p>${files.map((f,i)=>`<div class="panel list-row"><span data-file-title="${i}"></span><div class="table-actions"><button class="btn btn-outline" data-file-open="${i}">تنزيل الملف</button><button class="btn btn-outline danger" data-file-delete="${i}">حذف النسخة</button></div></div>`).join('')||'<p>لم تحفظ ملفات على هذا الجهاز بعد.</p>'}`;
       for(const i of items){const note=await api('/api/notebook/'+i.id);if(disposed)return;const img=root.querySelector(`[data-note-image="${i.id}"]`);if(img)img.src=note.image;}
+      for(let i=0;i<videos.length;i++){
+        const response=await cache.match(videos[i]);
+        if(disposed) return;
+        const title=root.querySelector(`[data-video-title="${i}"]`);
+        if(title) title.textContent=decodeURIComponent(response?.headers.get('X-Ruzmah-Name')||'فيديو محفوظ');
+      }
       for(let i=0;i<files.length;i++){
         const response=await cache.match(files[i]), name=decodeURIComponent(response.headers.get('X-Ruzmah-Name')||'ملف تعليمي');
         if(disposed)return;
@@ -38,6 +101,16 @@ export function mountNotebook(toast) {
     } catch(err){if(!disposed){root.textContent=err.message;toast(err.message);}}
   }
   async function click(ev){
+    const videoDelete=ev.target.closest('[data-offline-video-delete]');
+    if(videoDelete){
+      videoDelete.disabled=true;
+      try{
+        const cache=await caches.open(cacheName());
+        await cache.delete(cacheUrl('video',videoDelete.dataset.offlineVideoDelete));
+        await load();toast('حُذف الفيديو من هذا الجهاز');
+      }catch(err){toast(err.message);}finally{videoDelete.disabled=false;}
+      return;
+    }
     const b=ev.target.closest('[data-note-action]');if(!b)return;
     const card=b.closest('[data-note]'),id=card.dataset.note;b.disabled=true;
     try{

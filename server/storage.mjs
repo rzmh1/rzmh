@@ -430,6 +430,27 @@ export function storageService(store) {
         ? "public,max-age=60"
         : "private,no-store",
     );
+    const offlineDownload =
+      new URL(req.url, "http://localhost").searchParams.get("offline") === "1";
+    if (offlineDownload && !asset.mime.startsWith("video/"))
+      fail(400, "التنزيل دون إنترنت مخصص للفيديوهات");
+    if (asset.storage === "s3" && offlineDownload) {
+      // Stream the protected object through the authenticated same-origin endpoint.
+      // This avoids requiring public bucket CORS rules for browser-side offline saves.
+      const object = await command(GetObjectCommand, { Key: asset.object_key });
+      if (!object.Body) fail(502, "تعذر قراءة الفيديو من التخزين");
+      res.setHeader("Content-Type", asset.mime);
+      res.setHeader("Content-Disposition", 'attachment; filename="lesson-video.mp4"');
+      res.setHeader("Accept-Ranges", "none");
+      const downloadSize = Number.isFinite(object.ContentLength)
+        ? object.ContentLength
+        : asset.size;
+      if (Number.isFinite(downloadSize) && downloadSize > 0)
+        res.setHeader("Content-Length", downloadSize);
+      res.writeHead(200);
+      await pipeline(object.Body, res);
+      return;
+    }
     if (asset.storage === "s3") {
       res.writeHead(302, {
         Location: await sign(

@@ -43,6 +43,12 @@ import {
   resetPasswordLive,
 } from "./live-pages.js";
 const app = document.querySelector("#app");
+if (
+  "serviceWorker" in navigator &&
+  (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))
+) {
+  navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+}
 let trackedPage = null;
 let cleanups = [],
   toastTimer,
@@ -661,6 +667,41 @@ document.addEventListener("click", async (ev) => {
     b.disabled = true;
     try { await saveOffline(d.offlineFile, d.fileName || 'ملف تعليمي'); toast('حُفظ الملف في تنزيلاتي على هذا الجهاز'); }
     catch (err) { toast(err.message); } finally { b.disabled = false; }
+  }
+  if (d.offlineVideo) {
+    const wrap = b.closest("[data-offline-video-wrap]");
+    const label = wrap?.querySelector("[data-offline-video-label]");
+    const progress = wrap?.querySelector("[data-offline-video-progress]");
+    const bar = progress?.querySelector(".offline-progress-track span");
+    const status = progress?.querySelector("[data-offline-video-status]");
+    b.disabled = true;
+    if (label) label.textContent = "جارٍ تنزيل الفيديو…";
+    if (progress) progress.hidden = false;
+    if (bar) bar.style.width = "0%";
+    try {
+      const result = await saveOffline(d.offlineVideo, d.fileName || "فيديو الدرس.mp4", {
+        kind: "video",
+        onProgress: ({ loaded, total, percent }) => {
+          if (bar && percent !== null) bar.style.width = percent + "%";
+          if (status) {
+            const mb = (loaded / (1024 * 1024)).toFixed(1);
+            status.textContent = percent === null
+              ? "تم تنزيل " + mb + " ميجابايت"
+              : "تم تنزيل " + percent + "%";
+          }
+        },
+      });
+      if (bar) bar.style.width = "100%";
+      if (status) status.textContent = "اكتمل التنزيل. يمكنك تشغيل الفيديو دون إنترنت.";
+      if (label) label.textContent = "الفيديو محفوظ على هذا الجهاز";
+      toast(result.alreadySaved ? "الفيديو محفوظ بالفعل على هذا الجهاز" : "اكتمل تنزيل الفيديو للمشاهدة دون إنترنت");
+    } catch (err) {
+      if (label) label.textContent = "إعادة محاولة تنزيل الفيديو";
+      if (progress) progress.hidden = true;
+      toast(err.message);
+    } finally {
+      b.disabled = false;
+    }
   }
   if (d.action === "logout") {
     try {
