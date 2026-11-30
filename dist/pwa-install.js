@@ -39,7 +39,7 @@
       background: "#7460d4",
       color: "#fff",
       boxShadow: "0 8px 26px rgba(43, 31, 91, .22)",
-      font: "600 14px/1.2 inherit",
+      font: "600 14px/1.2 system-ui, sans-serif",
       cursor: "pointer",
       direction: "rtl"
     });
