@@ -106,8 +106,9 @@ test('registration, session persistence, login/logout and unpaid subscription ga
   await page.goto(`${app.url}/platform.html#/journey`);
   await expect(page.locator('#main')).toContainText('منصة الطالب ضمن اشتراكك الشامل');
   await page.goto(`${app.url}/platform.html#/subscription/year`);
-  await expect(page.locator('.order-total')).toContainText('99.99');
-  await expect(page.locator('#subscription-form button[type=submit]')).toBeDisabled();
+  await expect(page.locator('#main')).toContainText('99.99');
+  await expect(page.locator('#main')).toContainText('الدفع غير متاح حاليًا');
+  await expect(page.locator('#subscription-form')).toHaveCount(0);
   await page.locator('[data-action=logout]').click();
   await expect(page.locator('[data-action=logout]')).toHaveCount(0);
   await login(page, app, email);
