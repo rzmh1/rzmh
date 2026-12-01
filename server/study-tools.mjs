@@ -79,6 +79,17 @@ export function studyTools(store) {
           const result=db.prepare('SELECT id,result FROM attempts WHERE user_id=? AND test_id=? AND result IS NOT NULL ORDER BY started DESC LIMIT 1').get(user.id,r.test_id);
           return {...r,count:test?.questionIds.length||0,result:result?{id:result.id,correct:JSON.parse(result.result).correct,total:JSON.parse(result.result).total}:null};
         });
+        const id = administrative ? null : url.searchParams.get("id");
+        if (id) {
+          const day = days.find(item => item.id === id);
+          if (!day) fail(404, "هذا اليوم غير متاح");
+          const test = content.tests.find(item => item.id === day.test_id);
+          const questions = test.questionIds.flatMap(id => {
+            const question = content.questions.find(item => item.id === id && questionVisible(content, item));
+            return question ? [{ text: question.text, options: question.options }] : [];
+          });
+          return send({ ...day, questions }), true;
+        }
         return send(days), true;
       }
       owner(user);

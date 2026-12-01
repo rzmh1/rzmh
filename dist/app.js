@@ -1,3 +1,5 @@
+import { storeConfig } from "./store-config.js";
+import { libraryPage, mountLibrary, studyCoursePage } from "./student-library.js";
 import { platformHome } from "./platform-home.js";
 import { notebookPage, mountNotebook, clearOffline, saveOffline } from "./notebook.js";
 import { mountSmartPen } from "./smart-pen.js";
@@ -6,7 +8,7 @@ import {
   storeTrackPage,
   mountCatalog,
 } from "./store-catalog.js";
-import { afterAuthRoute, authLink } from "./course-policy.js";
+import { afterAuthRoute, authLink, previewLessonId } from "./course-policy.js";
 import { learningPage, mountLearning } from "./learning.js";
 import { mountLessonStudy } from "./lesson-study.js";
 import { updatesPage, mountStorefront } from "./storefront.js";
@@ -23,7 +25,7 @@ import {
   escape as e,
 } from "./data.js";
 import { header, footer, icon, btn, notice, empty, courseCard } from "./ui.js";
-import { inStudentSpace, studentFrame } from "./student-shell.js";
+import { inStudentSpace, studentFrame, sidebarKey } from "./student-shell.js";
 import * as pages from "./pages.js";
 import { leaksPage, mountLeaks } from "./leaks.js";
 import { mountDrawing } from "./drawing.js";
@@ -50,6 +52,7 @@ if (
   navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
 }
 let trackedPage = null;
+let unmountQuestionPen = null;
 let cleanups = [],
   toastTimer,
   quiz = null,
@@ -195,8 +198,12 @@ export function render(scroll = true) {
     "notebook",
     "scratch",
     "dashboard",
+    "notifications",
     "welcome",
     "choose",
+    "courses",
+    "study-course",
+    "practice",
     "journey",
     "learning-settings",
     "bank",
@@ -209,35 +216,31 @@ export function render(scroll = true) {
     "tutor",
     "leaks",
   ];
-  if (privatePages.includes(r) && !account.user) {
+  if (r === "dashboard" && !account.user) {
+    content = `<section class="panel rz-student-entry">
+      <h1>منصة الطالب</h1><p>سجّل دخولك أو افتح حسابًا للوصول إلى محتوى رُزمة.</p>
+      <div class="hero-actions">${btn("تسجيل الدخول", authLink(false, "/dashboard"))}
+        ${btn("فتح حساب طالب", authLink(true, "/dashboard"), "outline")}</div></section>`;
+  } else if (r === "dashboard" && !account.entitled && account.user?.role !== "admin") {
+    const previews = visibleCourses().flatMap(course => {
+      const preview = previewLessonId(course);
+      const lesson = course.lessons.find(item => item.id === preview);
+      return lesson ? [{ course, lesson }] : [];
+    });
+    content = `<section class="rz-student-entry"><h1>منصة الطالب</h1><p>المحتوى المتاح لحسابك.</p>
+      <div class="rz-design-grid">${previews.map(({ course, lesson }) => `<article class="rz-preview-course">
+        <h2>${e(lesson.title)}</h2><p>${e(course.title)}</p>
+        ${btn("افتح المعاينة", "#/lesson/" + encodeURIComponent(course.id) + "/" + encodeURIComponent(lesson.id), "outline")}
+      </article>`).join("") || "<p>ما فيه معاينات منشورة حاليًا.</p>"}</div>
+      <div class="hero-actions spaced">${btn("حسابي", "#/subscription", "outline")} ${btn("استعرض الباقات", "#/pricing", "outline")}</div></section>`;
+  } else if (privatePages.includes(r) && !account.user) {
     content = empty(
       "مساحتك تبدأ بحسابك.",
       "سجّل الدخول لحفظ تقدمك والوصول لأدوات المذاكرة.",
       "user",
       btn("تسجيل الدخول", "#/login"),
     );
-  } else if (
-    account.user &&
-    !account.entitled &&
-    [
-      "notebook",
-      "scratch",
-      "dashboard",
-      "welcome",
-      "choose",
-      "journey",
-      "learning-settings",
-      "bank",
-      "tests",
-      "quiz",
-      "results",
-      "mistakes",
-      "plan",
-      "progress",
-      "tutor",
-      "leaks",
-    ].includes(r)
-  ) {
+  } else if (account.user && !account.entitled && privatePages.includes(r)) {
     content = empty(
       "منصة الطالب ضمن اشتراكك الشامل.",
       "حسابك المجاني جاهز لمعاينة المحتوى. اختر اشتراكك لبدء الدورات والخطة وأدوات المذاكرة.",
@@ -282,13 +285,18 @@ export function render(scroll = true) {
           const c = visibleCourses().find((c) => c.id === id),
             l = c?.lessons.find((l) => l.id === lid);
           if (l && account.user && !l.locked) {
-            student.lastLesson = { id: lid, course: id, title: l.title };
-            persistStudent();
+            if (student.lastLesson?.id !== lid || student.lastLesson?.course !== id) {
+              student.lastLesson = { id: lid, course: id, title: l.title };
+              persistStudent();
+            }
           }
           break;
         }
         case "tools":
           content = `<div class="page-heading"><span class="eyebrow">كل أدواتك، في رُزمة</span><h1>مساحة مذاكرة متكاملة.</h1><p>جرّب الأدوات المتاحة دون حساب. تُحفظ بيانات المذاكرة في حسابك.</p></div><div class="panel">${pages.toolsGrid()}</div>`;
+          break;
+        case "notifications":
+          content = pages.notificationsPage();
           break;
         case "dashboard":
           content = learningPage("journey");
@@ -297,7 +305,13 @@ export function render(scroll = true) {
           content = learningPage("welcome");
           break;
         case "choose":
-          content = learningPage("choose");
+          content = libraryPage();
+          break;
+        case "courses":
+          content = libraryPage();
+          break;
+        case "study-course":
+          content = studyCoursePage(id);
           break;
         case "journey":
           content = learningPage("journey");
@@ -317,11 +331,12 @@ export function render(scroll = true) {
         case "discover":
           content = learningPage("discover");
           break;
+        case "practice":
         case "bank":
-          content = pages.bankPage();
+          content = pages.bankPage(r === "practice");
           break;
         case "plan":
-          content = pages.planPage();
+          content = learningPage("plan");
           break;
         case "progress":
           content = learningPage("journey");
@@ -339,7 +354,7 @@ export function render(scroll = true) {
           content = pages.resultsPage(id);
           break;
         case "notebook":
-          content = notebookPage();
+          content = notebookPage(id);
           break;
         case "scratch":
           content = pages.scratchPage();
@@ -388,6 +403,11 @@ export function render(scroll = true) {
         case "payment":
           content = paymentStatus(id === "success");
           break;
+        case "contact": {
+          const email = storeConfig(db).supportEmail;
+          content = `<section class="panel rz-student-entry"><h1>تواصل معنا</h1>${email ? `<a href="mailto:${e(email)}" dir="ltr">${e(email)}</a>` : "<p>بيانات التواصل غير متاحة حاليًا.</p>"}</section>`;
+          break;
+        }
         case "about":
           content = pages.aboutPage();
           break;
@@ -419,21 +439,21 @@ export function render(scroll = true) {
   if (["admin","admin-login"].includes(r) && account.user?.role === "admin")
     cleanups.push(mountAdmin(toast, render));
   if (r === "tutor" && account.user) cleanups.push(mountTutor(toast));
-  if (r === "leaks" && account.user) cleanups.push(mountLeaks(toast));
+  if (r === "leaks" && account.user) cleanups.push(mountLeaks(toast, id));
   if (r === "payment")
     void loadPaymentStatus(toast).then((cleanup) => cleanups.push(cleanup));
   if (["terms", "privacy", "refund", "cookies"].includes(r))
     cleanups.push(mountPolicyPage(r));
   void mountCustom(r);
   if (r === "scratch") cleanups.push(mountDrawing(toast));
-  if (r === "notebook" && account.user) cleanups.push(mountNotebook(toast));
-  if (appSpace && ["lesson","bank","tests","results"].includes(r)) cleanups.push(mountSmartPen(toast));
+  if (r === "notebook" && account.user) cleanups.push(mountNotebook(toast, id));
+  if (appSpace && ["lesson","quiz","results"].includes(r)) cleanups.push(mountSmartPen(toast));
   const learningKinds = {
     dashboard: "journey",
     progress: "journey",
     journey: "journey",
     welcome: "welcome",
-    choose: "choose",
+    plan: "plan",
     "learning-settings": "settings",
     instructors: "instructors",
     instructor: "instructor",
@@ -455,7 +475,8 @@ export function render(scroll = true) {
     ].includes(r)
   )
     cleanups.push(mountCatalog());
-  if (r === "bank" && account.user) {
+  if (["courses", "choose"].includes(r) && document.querySelector("#library-courses")) cleanups.push(mountLibrary());
+  if (["bank", "practice"].includes(r) && document.querySelector("#question-list")) {
     const params = new URLSearchParams(location.hash.split("?")[1] || "");
     const selectedTrack = db.tracks?.find((t) => t.id === params.get("track"));
     if (selectedTrack) {
@@ -475,6 +496,7 @@ export function render(scroll = true) {
     document.querySelector("#question-section").value = bankFilter.section;
     document.querySelector("#question-subject").value = bankFilter.subject;
     filterBank();
+    cleanups.push(() => { unmountQuestionPen?.(); unmountQuestionPen = null; });
   }
   if (r === "section") filterSection(id);
   if (r === "quiz" && quiz) {
@@ -501,8 +523,21 @@ export function render(scroll = true) {
   if (r === "lesson") {
     if (account.user) { cleanups.push(mountLessonStudy(toast));  }
     const params = new URLSearchParams(location.hash.split("?")[1] || ""),
-      start = Number(params.get("start"));
+      start = Number(params.get("start") ?? student.lastLesson?.position);
     const video = document.querySelector(".lesson-video");
+    if (video && account.user) {
+      const checkpoint = () => {
+        if (student.lastLesson?.id !== lid || student.lastLesson?.course !== id || !Number.isFinite(video.currentTime)) return;
+        const position = Math.floor(video.currentTime);
+        if (position <= 0 || position === student.lastLesson.position) return;
+        student.lastLesson.position = position;
+        void persistStudent();
+      };
+      const timer = setInterval(() => { if (!video.paused) checkpoint(); }, 10000);
+      video.addEventListener("pause", checkpoint);
+      video.addEventListener("seeked", checkpoint);
+      cleanups.push(() => { clearInterval(timer); video.removeEventListener("pause", checkpoint); video.removeEventListener("seeked", checkpoint); checkpoint(); });
+    }
     if (video && start > 0)
       video.addEventListener(
         "loadedmetadata",
@@ -551,6 +586,8 @@ function filterSection(id) {
 function filterBank() {
   const target = document.querySelector("#question-list");
   if (!target) return;
+  unmountQuestionPen?.();
+  unmountQuestionPen = null;
   const f = bankFilter;
   const qs = visibleQuestions().filter(
     (q) =>
@@ -561,9 +598,15 @@ function filterBank() {
       (!f.questions?.length || f.questions.includes(q.id)) &&
       (!f.question || q.id === f.question),
   );
+  f.index = Math.max(0, Math.min(f.index || 0, qs.length - 1));
   target.innerHTML =
-    qs.map((q) => pages.questionCard(q)).join("") ||
+    (qs.length ? `<div class="study-question-nav"><div><span aria-live="polite">السؤال ${f.index + 1} من ${qs.length}</span><progress class="study-question-progress" value="${f.index + 1}" max="${qs.length}" aria-label="تقدم التدريب"></progress></div><div><button type="button" class="btn btn-outline btn-sm" data-bank-step="-1" ${!f.index ? "disabled" : ""}>السابق</button> <button type="button" class="btn btn-outline btn-sm" data-bank-step="1" ${f.index === qs.length - 1 ? "disabled" : ""}>التالي</button></div></div>${pages.questionCard(qs[f.index])}` : "") ||
     empty("جرّب كلمة أو مادة أخرى", "لا توجد أسئلة تطابق هذا البحث.", "search");
+  const question = qs[f.index];
+  if (question && inStudentSpace(route()[0])) {
+    const scope = question.id === visibleQuestions()[0]?.id ? "bank" : "bank/" + question.id;
+    unmountQuestionPen = mountSmartPen(toast, target.querySelector(".question-card"), scope);
+  }
 }
 async function answer(id, choice) {
   try {
@@ -589,6 +632,12 @@ document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("button");
   if (!b) return;
   const d = b.dataset;
+  if (d.bankStep) {
+    bankFilter.index = (bankFilter.index || 0) + Number(d.bankStep);
+    filterBank();
+    document.querySelector("#question-list h3")?.focus({preventScroll:true});
+    return;
+  }
   if (d.action === "theme") {
     const dark = document.documentElement.dataset.theme !== "dark";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -606,11 +655,17 @@ document.addEventListener("click", async (ev) => {
     b.setAttribute('aria-expanded',String(!!open));
   }
   if (d.adminTab) document.querySelector('.admin-page-frame')?.classList.remove('admin-menu-open');
+  if (d.action === "student-sidebar") {
+    const compact = b.closest(".rz-student-app").classList.toggle("sidebar-compact");
+    b.setAttribute("aria-expanded", String(!compact));
+    b.setAttribute("aria-label", compact ? "توسيع القائمة" : "تصغير القائمة");
+    try { localStorage.setItem(sidebarKey, compact ? "1" : "0"); } catch {}
+  }
   if (d.action === "student-menu") {
     const root = document.querySelector(".rz-student-app");
     const opened = root?.classList.toggle("menu-open") || false;
     document.querySelector(".rz-menu-trigger")?.setAttribute("aria-expanded", opened);
-    document.querySelector(".rz-menu-trigger")?.setAttribute("aria-label", opened ? "إغلاق القائمة" : "فتح القائمة");
+    document.querySelector(".rz-menu-trigger")?.setAttribute("aria-label", opened ? "إغلاق القائمة" : "المزيد");
   }
   if (d.action === "mobile-menu") {
     const opened = document.querySelector("#main-nav").classList.toggle("open");
@@ -762,6 +817,7 @@ document.addEventListener("click", async (ev) => {
 document.addEventListener("input", (ev) => {
   if (ev.target.id === "question-search") {
     bankFilter.search = ev.target.value;
+    bankFilter.index = 0;
     filterBank();
   }
 });
@@ -774,10 +830,12 @@ document.addEventListener("change", (ev) => {
   }
   if (ev.target.id === "question-section") {
     bankFilter.section = ev.target.value;
+    bankFilter.index = 0;
     filterBank();
   }
   if (ev.target.id === "question-subject") {
     bankFilter.subject = ev.target.value;
+    bankFilter.index = 0;
     filterBank();
   }
 });
@@ -938,6 +996,7 @@ document.addEventListener("submit", async (ev) => {
   }
 });
 window.addEventListener("hashchange", () => {
+  bankFilter.index = 0;
   subjectFilter = "all";
   render();
 });
@@ -994,17 +1053,27 @@ document.addEventListener("keydown", (ev) => {
     toggle?.setAttribute("aria-expanded", "false");
     if (toggle) {
       toggle.innerHTML = icon("menu");
+      toggle.setAttribute("aria-label", "فتح قائمة التنقل");
       toggle.focus();
     }
+  }
+  const shell = document.querySelector(".rz-student-app.menu-open");
+  if (shell) {
+    shell.classList.remove("menu-open");
+    const menu = shell.querySelector(".rz-menu-trigger");
+    menu.setAttribute("aria-expanded", "false");
+    menu.setAttribute("aria-label", "المزيد");
+    menu.focus();
   }
   document.querySelector(".nav-dropdown")?.removeAttribute("open");
 });
 document.addEventListener("click", (ev) => {
-  if (!ev.target.closest("#main-nav a")) return;
+  const nav = document.querySelector("#main-nav.open");
+  if (!nav || ev.composedPath().some(node => node.dataset?.action === "mobile-menu") || (nav.contains(ev.target) && !ev.target.closest("#main-nav a"))) return;
   document.querySelector("#main-nav")?.classList.remove("open");
   const toggle = document.querySelector('[data-action="mobile-menu"]');
   toggle?.setAttribute("aria-expanded", "false");
-  if (toggle) toggle.innerHTML = icon("menu");
+  if (toggle) { toggle.innerHTML = icon("menu"); toggle.setAttribute("aria-label", "فتح قائمة التنقل"); }
 });
 document.addEventListener("click", (ev) => {
   if (!ev.target.closest(".skip")) return;

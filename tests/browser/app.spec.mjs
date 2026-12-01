@@ -150,35 +150,41 @@ test('subscribed student completes onboarding, saves choices and replans real co
   const failures = trackFailures(page);
   await login(page, app, 'student@example.test');
   await page.goto(`${app.url}/platform.html#/welcome`);
-  const keys = ['sectionId', 'foundationStarted', 'foundationCompleted', 'selfLevel', 'examDate', 'dailyMinutes', 'studyDays'];
-  for (let i = 0; i < keys.length; i++) {
-    const key = keys[i];
-    await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', key);
-    if (key === 'sectionId') {
-      await page.locator('input[name=sectionId][value=qudrat]').click();
-      await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', keys[i + 1]);
-      continue;
-    }
-    if (key === 'foundationStarted' || key === 'foundationCompleted' || key === 'selfLevel') {
-      await page.locator(`input[name="${key}"]`).first().click();
-      await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', keys[i + 1]);
-      continue;
-    }
-    if (key === 'examDate') await page.locator('input[name=examDate]').fill('2027-01-15');
-    if (key === 'dailyMinutes') {
-      await page.locator('input[name=hours][value="2"]').click();
-      await expect(page.locator('#welcome-form')).toHaveAttribute('data-key', keys[i + 1]);
-      continue;
-    }
-    if (key === 'studyDays')
-      for (const input of await page.locator('input[name=studyDays]').all()) await input.check();
-    await page.locator('#welcome-form button[type=submit]').click();
-  }
-  await expect(page).toHaveURL((url) => url.hash === "#/choose");
-  await page.locator('input[name=courseId][value=quant-basics]').check();
-  await page.locator('#choices-form button[type=submit]').click();
-  await expect(page).toHaveURL((url) => url.hash === "#/journey");
-  await expect(page.locator('#learning-root')).toContainText('الأساس الذي تبني عليه');
+  const form = page.locator('#welcome-form');
+  await expect(form).toHaveAttribute('data-key', 'sectionId');
+  await form.locator('[name=sectionId][value=qudrat]').click();
+  await expect(form).toHaveAttribute('data-key', 'examDate');
+  const exam = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  await form.locator('[name=examDate]').fill(exam);
+  await form.locator('button[type=submit]').click();
+  await form.locator('[name=selfLevel][value=beginner]').click();
+  await form.locator('[name=dailyMinutes][value="120"]').click();
+  await expect(form).toHaveAttribute('data-key', 'foundation');
+  await form.locator('[data-welcome-back]').click();
+  await expect(form.locator('[name=dailyMinutes][value="120"]')).toBeChecked();
+  await form.locator('button[type=submit]').click();
+  await form.locator('[name=foundation]').first().click();
+  await form.locator('[data-welcome-skip]').click();
+  await expect(form).toHaveAttribute('data-key', 'summary');
+  await expect(form).toContainText('120 دقيقة');
+  await form.locator('button[type=submit]').click();
+  await expect(page).toHaveURL(/#\/plan$/);
+  await expect(page.locator('#learning-root')).toContainText('جدول الخطة');
+  await expect(page.locator(".study-week a")).toHaveCount(7);
+  await page.goto(app.url+'/#/courses');
+  await expect(page.locator('main h1')).toHaveText('دوراتي');
+  await page.locator("#course-search").fill("بحث مستحيل");
+  await expect(page.locator(".study-course-card")).toHaveCount(0);
+  await page.locator("#course-search").clear();
+  await expect(page.locator('#welcome-form')).toHaveCount(0);
+  await page.locator('.study-course-card a').first().click();
+  await expect(page.locator('main')).toContainText('دروس الدورة');
+  await page.goBack();
+  await expect(page.locator('main h1')).toHaveText('دوراتي');
+  await page.goForward();
+  await expect(page.locator('main')).toContainText('دروس الدورة');
+  await page.goto(app.url+'/#/dashboard');
+  await expect(page.locator('main')).toContainText('واصل من حيث توقفت');
   const shortcuts = page.locator('section.dash-shortcuts');
   await expect(shortcuts).toBeVisible();
   for (const route of ['bank', 'tests', 'mistakes', 'plan']) {
@@ -221,7 +227,7 @@ test('subscribed student resumes the same quiz question after a full page reload
 });
 
 for (const mobile of [false,true]) {
- test(`smart pen, five tools, real crop, server notebook and tutor handoff (${mobile?'touch':'mouse'})`,async({browser,app})=>{
+ test(`smart pen, four tools, real crop, server notebook and tutor handoff (${mobile?'touch':'mouse'})`,async({browser,app})=>{
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile});
   const page=await context.newPage(),failures=trackFailures(page);
   try{
@@ -229,7 +235,7 @@ for (const mobile of [false,true]) {
    await page.goto(app.url+'/#/bank');
    await expect(page.locator('.question-card').first()).toBeVisible();
    await page.locator('.smart-launcher').click();
-   await expect(page.locator('[data-smart-mode]')).toHaveCount(5);
+   await expect(page.locator('[data-smart-mode]')).toHaveCount(4);
    await page.locator('[data-smart-mode=pen]').click();
    await expect(page.locator('.smart-dock')).toBeHidden();
    await expect(page.locator('.smart-launcher')).toBeVisible();
@@ -244,18 +250,13 @@ for (const mobile of [false,true]) {
    await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=marker]').click();await expect(page.locator('.smart-dock')).toBeHidden();await draw({...from,y:from.y+15},{...to,y:to.y+15});
    await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=eraser]').click();await expect(page.locator('.smart-dock')).toBeHidden();await draw(from,to);
    await expect.poll(()=>page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()).then(x=>x.at(-1)?.kind))).toBe('eraser');
-   await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=select]').click();await expect(page.locator('.smart-dock')).toBeHidden();
    expect(await page.locator('.smart-ink').evaluate(el=>getComputedStyle(el).pointerEvents)).toBe('none');
-   const beforeMove=await page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()));
-   const inkBox=await page.locator('.smart-ink').boundingBox();
-   const last=beforeMove.at(-1).points;
-   const hit={x:inkBox.x+((last[0].x+last.at(-1).x)/2)*inkBox.width,y:inkBox.y+((last[0].y+last.at(-1).y)/2)*inkBox.height};
-   await draw(hit,{x:hit.x+35,y:hit.y+25});
-   const afterMove=await page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()));
-   expect(afterMove.at(-1).points[0]).not.toEqual(beforeMove.at(-1).points[0]);
+   await expect(page.locator('[data-smart-mode=select]')).toHaveCount(0);
    await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=crop]').click();await expect(page.locator('.smart-dock')).toBeHidden();
-   await draw({...from,y:from.y+110},{x:box.x+Math.min(box.width-25,300),y:from.y+220});
+   const title = await page.locator(".question-card h3").boundingBox();
+   await draw({x:title.x+4,y:title.y+4},{x:title.x+Math.min(title.width-4,250),y:title.y+Math.max(title.height,38)});
    await expect(page.locator('.smart-crop-actions')).toBeVisible({timeout:15000});
+   await expect(page.locator('.study-crop-preview')).toHaveAttribute('src', /^data:image\/png;base64,/);
    await page.locator('[data-smart=save]').click();await expect(page.locator('#toast')).toContainText('حُفظت القصاصة');
    await page.goto(app.url+'/#/notebook');await expect(page.locator('.notebook-card')).not.toHaveCount(0);
    await expect(page.locator('[data-note-image]').first()).toHaveJSProperty('complete',true);
@@ -304,12 +305,14 @@ test('admin schedules a real daily test; student completes it and sees retained 
  await page.locator('#day-date').fill('2026-11-29');await page.locator('#day-title').fill('اختبار المراجعة اليومي');await page.locator('#day-test').selectOption('foundation-check');await page.locator('#leak-day-form [name=published]').check();await page.locator('#leak-day-form button[type=submit]').click();await expect(page.locator('#toast')).toContainText('حُفظ يوم');
  await login(page,app,'student@example.test');await page.goto(app.url+'/#/leaks');
  await expect(page.locator('.leak-day')).toContainText('اختبار المراجعة اليومي');
- await page.locator('.leak-day [data-action=start-quiz]').click();
+ await page.locator('.leak-day a').click();
+ await expect(page.locator('.study-leak-question')).toHaveCount(1);
+ await page.locator('.study-leak-day [data-action=start-quiz]').click();
  await expect(page.locator('.quiz-header')).toContainText('السؤال 1 من');
  const count=app.store.getContent().tests.find(t=>t.id==='foundation-check').questionIds.length;
  for(let i=0;i<count;i++){await expect(page.locator('.quiz-header')).toContainText('السؤال '+(i+1)+' من');await Promise.all([page.waitForResponse(r=>r.url().endsWith('/answer')&&r.request().method()==='POST'),page.locator('[data-quiz-answer]').first().click()]);if(i<count-1)await page.locator('[data-action=quiz-next]').click();}
  await page.locator('[data-action=finish-quiz]').click();await expect(page.locator('.result-score')).toBeVisible();
- await page.goto(app.url+'/#/leaks');await expect(page.locator('.leak-day')).toContainText('آخر نتيجة لك');
+ await page.goto(app.url+'/#/leaks');await page.locator('.leak-day a').click();await expect(page.locator('.study-leak-day')).toContainText('آخر نتيجة');
 });
 
 test('all student and admin workspaces fit a mobile viewport and load real data',async({page,app})=>{
@@ -389,4 +392,57 @@ test('student can download a lesson video, open the offline library and play it 
  }finally{
   await rm(dir,{recursive:true,force:true});
  }
+});
+
+test('student navigation and long Arabic course labels fit desktop, laptop, tablet and small phones', async ({ page, app }) => {
+  test.setTimeout(60000);
+  await login(page, app, 'student@example.test');
+  for (const width of [1440, 1024, 820, 412, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ['dashboard', 'courses', 'plan', 'practice', 'notebook/downloads']) {
+      await page.goto(app.url + '/#/' + route);
+      await expect(page.locator('.rz-student-app')).toBeVisible();
+      await expect(page.locator('main h1').first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), route + ' @ ' + width).toBe(true);
+      if (width <= 900) {
+        await expect(page.locator('.rz-mobile-nav a, .rz-mobile-nav button')).toHaveCount(4);
+        await expect(page.locator('.rz-menu-trigger')).toBeVisible();
+        await page.locator('.rz-menu-trigger').click();
+        await expect(page.locator('#app-side')).toBeVisible();
+        await expect(page.locator('.rz-menu-trigger')).toHaveAttribute('aria-expanded', 'true');
+        await page.locator('.rz-menu-trigger').click();
+      } else {
+        await expect(page.locator('#app-side')).toBeVisible();
+        const toggle = page.locator('.rz-side-toggle');
+        await toggle.click();
+        await expect(page.locator('.rz-student-app')).toHaveClass(/sidebar-compact/);
+        await toggle.click();
+        expect(await page.locator('.rz-student-links').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      }
+      if (['dashboard','courses','plan','notebook/downloads'].includes(route)) await expect(page.locator('.smart-launcher')).toHaveCount(0);
+    }
+  }
+});
+
+test('marketing home leads to student entry and keeps the trial inside the signed-in area', async ({ page, app }) => {
+  await page.goto(app.url + "/");
+  await expect(page.locator("main h1")).toHaveText("كل ما تحتاجه لتستعد لاختبارك، في مكان واحد.");
+  await expect(page.locator("main")).not.toContainText("جرّب درسًا مجانيًا");
+  await expect(page.locator("header a", { hasText: "إنشاء حساب مجاني" })).toHaveCount(0);
+  await expect(page.locator("header").getByRole("link", { name: "ابدأ الآن" })).toHaveCount(0);
+  const menu = page.locator("header [data-action=mobile-menu]");
+  await menu.click();
+  await expect(page.locator("#main-nav a")).toHaveCount(6);
+  await page.locator("#main-nav").getByText("الرئيسية", { exact: true }).click();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await page.locator("main").getByRole("link", { name: "ابدأ الآن" }).click();
+  const form = page.locator("#auth-form");
+  await form.locator("[name=name]").fill("طالب تجربة المتجر");
+  await form.locator("[name=email]").fill(randomUUID() + "@example.test");
+  await form.locator("[name=password]").fill(app.password);
+  await form.locator("button[type=submit]").click();
+  await expect(page).toHaveURL(/#\/dashboard$/);
+  await expect(page.locator("main")).toContainText("المحتوى المتاح لحسابك");
+  await page.getByRole("link", { name: "افتح المعاينة" }).first().click();
+  await expect(page).toHaveURL(/#\/lesson\//);
 });

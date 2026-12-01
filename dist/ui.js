@@ -16,6 +16,7 @@ const paths = {
   check: "m5 12 4 4L19 6",
   sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
   moon: "M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z",
+  bell: "M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9m-8 12a2 2 0 0 0 4 0",
   menu: "M4 6h16M4 12h16M4 18h16",
   close: "m6 6 12 12M6 18 18 6",
   book: "M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14",
@@ -56,33 +57,24 @@ export const logo = () => {
     dark = safeUrl(db.brand.logoDark);
   return `<a href="#/" class="logo ${original && dark ? "logo--variants" : ""}" aria-label="رُزمة، الرئيسية">${original ? `<img class="logo-original" src="${original}" alt="شعار رُزمة">${dark ? `<img class="logo-dark" src="${dark}" alt="شعار رُزمة">` : ""}` : `<span class="logo-mark">${icon("layers")}</span><span>${e(db.brand.name)}</span><i>RUZMAH</i>`}</a>`;
 };
+const publicLinks = [
+  ["#/", "الرئيسية"], ["#/sections", "الدورات التعليمية"], ["#/instructors", "المدرسون"],
+  ["#/pricing", "الباقات والأسعار"], ["#/about", "من نحن"], ["#/contact", "تواصل معنا"],
+];
 export function header() {
-  const space =
-      account.user?.role === "admin"
-        ? "admin"
-        : account.entitled
-          ? "dashboard"
-          : "subscription",
-    label =
-      account.user?.role === "admin"
-        ? "الإدارة"
-        : account.entitled
-          ? "منصة الطالب"
-          : "حسابي المجاني";
-  const config = storeConfig(db),
-    features = config.sections.some((s) => s.id === "features" && s.visible);
-  return `<header class="site-header"><div class="container header-inner">${logo()}<nav id="main-nav" aria-label="التنقل الرئيسي"><a href="#/" class="nav-home">الرئيسية</a><details class="nav-dropdown"><summary>الأقسام ${icon("down")}</summary><div class="dropdown-panel">${visibleSections()
-    .map(
-      (s) =>
-        `<a href="#/section/${s.id}">${icon(s.icon)}<span>${e(s.title)}</span>${s.status === "coming" ? "<small>قريبًا</small>" : icon("arrow")}</a>`,
-    )
-    .join(
-      "",
-    )}<a href="#/sections">${icon("layers")}<span>كل الأقسام والدورات</span>${icon("arrow")}</a></div></details><a href="#/instructors">المدرسون</a>${features ? '<a href="#/?section=features">المميزات</a>' : ""}<a href="#/updates">التحديثات</a><a href="#/pricing">الباقات</a><a class="nav-auth-link" href="#/${account.user ? space : "login"}">${account.user ? label : "تسجيل الدخول"} ${icon("arrow")}</a></nav><div class="header-actions"><button class="icon-btn theme-toggle" data-action="theme" aria-label="تبديل الوضع الليلي">${icon(document.documentElement.dataset.theme === "dark" ? "sun" : "moon")}</button>${!account.user ? '<a href="#/login" class="login-link">تسجيل الدخول</a>' : ""}<a href="#/${account.user ? space : "signup"}" class="btn btn-dark btn-sm">${account.user ? label : "إنشاء حساب مجاني"} ${icon("arrow")}</a><button class="icon-btn mobile-toggle" data-action="mobile-menu" aria-label="فتح قائمة التنقل" aria-controls="main-nav" aria-expanded="false">${icon("menu")}</button></div></div></header>`;
+  const space = account.user?.role === "admin" ? "admin" : "dashboard";
+  const dark = document.documentElement.dataset.theme === "dark";
+  return `<header class="site-header rz-public-header"><div class="container header-inner">
+    ${logo()}<div class="header-actions">
+      <a href="${account.user ? "#/" + space : "#/login"}" class="btn btn-outline btn-sm">${account.user ? "مساحتي" : "تسجيل الدخول"}</a>
+      <button type="button" class="icon-btn theme-toggle" data-action="theme" aria-label="${dark ? "تفعيل الوضع النهاري" : "تفعيل الوضع الليلي"}">${icon(dark ? "sun" : "moon")}</button>
+      <button type="button" class="icon-btn mobile-toggle" data-action="mobile-menu" aria-label="فتح قائمة التنقل" aria-controls="main-nav" aria-expanded="false">${icon("menu")}</button>
+    </div><nav id="main-nav" aria-label="التنقل الرئيسي">${publicLinks.map(([href,label]) => `<a href="${href}">${label}</a>`).join("")}</nav>
+  </div></header>`;
 }
 export const footer = () => {
   const email = storeConfig(db).supportEmail;
-  return `<footer><div class="container"><div class="footer-top"><div>${logo()}<p>طموحك يستاهل استعدادًا أفضل.</p>${email ? `<a class="footer-email" href="mailto:${e(email)}">${icon("mail")}<span dir="ltr">${e(email)}</span></a>` : ""}</div><div class="footer-links"><a href="#/sections">الأقسام والدورات</a><a href="#/instructors">المدرسون</a><a href="#/pricing">الباقات</a><a href="#/about">عن رُزمة</a><a href="#/terms">الشروط والأحكام</a><a href="#/privacy">الخصوصية</a><a href="#/refund">الاسترجاع</a><a href="#/cookies">ملفات الارتباط</a>${account.user?.role === "admin" ? '<a href="#/admin">لوحة الإدارة</a>' : ""}${account.user ? '<button class="footer-logout" data-action="logout">تسجيل الخروج</button>' : ""}</div><span class="footer-note">صُنع لطموح طلاب السعودية <span>✦</span></span></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} رُزمة. كل استعدادك في مكان واحد.</span><span>بدون تجديد تلقائي. قرارك دائمًا بيدك.</span></div></div></footer>`;
+  return `<footer><div class="container"><div class="footer-top"><div>${logo()}<p>طموحك يستاهل استعدادًا أفضل.</p>${email ? `<a class="footer-email" href="mailto:${e(email)}">${icon("mail")}<span dir="ltr">${e(email)}</span></a>` : ""}</div><div class="footer-links"><a href="#/sections">الأقسام والدورات</a><a href="#/instructors">المدرسون</a><a href="#/pricing">الباقات</a><a href="#/about">عن رُزمة</a><a href="#/contact">تواصل معنا</a><a href="#/terms">الشروط والأحكام</a><a href="#/privacy">الخصوصية</a><a href="#/refund">الاسترجاع</a><a href="#/cookies">ملفات الارتباط</a>${account.user?.role === "admin" ? '<a href="#/admin">لوحة الإدارة</a>' : ""}${account.user ? '<button class="footer-logout" data-action="logout">تسجيل الخروج</button>' : ""}</div><span class="footer-note">صُنع لطموح طلاب السعودية <span>✦</span></span></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} رُزمة. كل استعدادك في مكان واحد.</span><span>بدون تجديد تلقائي. قرارك دائمًا بيدك.</span></div></div></footer>`;
 };
 export const btn = (label, href, style = "primary") =>
   `<a class="btn btn-${style}" href="${href}">${label}</a>`;

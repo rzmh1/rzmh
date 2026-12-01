@@ -78,7 +78,7 @@ export function coursePage(id, preview = null) {
 }
 export function questionCard(q, quiz = false) {
   const answered = !quiz && student.answers[q.id] !== undefined;
-  return `<article class="question-card" data-question="${e(q.id)}"><div>${badge(sectionName(q.sectionId))} ${badge(q.subject)} ${badge(q.demo ? "سؤال توضيحي" : "تدريب مصنّف", "badge-purple")}</div><h3>${e(q.text)}</h3><div class="options">${q.options.map((o, i) => `<button class="option ${answered ? (i === q.correct ? "correct" : student.answers[q.id] === i ? "incorrect" : "") : ""}" data-${quiz ? "quiz-answer" : "answer"}="${q.id}" data-choice="${i}" ${answered ? "disabled" : ""}><span>${["أ", "ب", "ج", "د"][i]}</span>${e(o)}</button>`).join("")}</div>${answered ? `<div class="explanation" tabindex="-1"><strong>${student.answers[q.id] === q.correct ? "إجابة موفقة." : "فرصة نفهم فيها أكثر."}</strong><br>${e(q.explanation)}</div><button class="btn btn-ghost btn-sm" data-action="retry" data-id="${q.id}">أعد المحاولة ${icon("undo")}</button>` : ""}</article>`;
+  return `<article class="question-card" data-question="${e(q.id)}"><div>${badge(sectionName(q.sectionId))} ${badge(q.subject)} ${badge(q.demo ? "سؤال توضيحي" : "تدريب مصنّف", "badge-purple")}</div><h3 tabindex="-1">${e(q.text)}</h3><div class="options">${q.options.map((o, i) => `<button class="option ${answered ? (i === q.correct ? "correct" : student.answers[q.id] === i ? "incorrect" : "") : ""}" data-${quiz ? "quiz-answer" : "answer"}="${q.id}" data-choice="${i}" ${answered ? "disabled" : ""}><span>${["أ", "ب", "ج", "د"][i]}</span>${e(o)}</button>`).join("")}</div>${answered ? `<div class="explanation" tabindex="-1"><strong>${student.answers[q.id] === q.correct ? "إجابة موفقة." : "فرصة نفهم فيها أكثر."}</strong><br>${e(q.explanation)}</div><button class="btn btn-ghost btn-sm" data-action="retry" data-id="${q.id}">أعد المحاولة ${icon("undo")}</button>` : ""}</article>`;
 }
 export function lessonPage(cid, lid) {
   const c = visibleCourses().find((c) => c.id === cid),
@@ -122,7 +122,7 @@ export function lessonPage(cid, lid) {
       t.courseId === c.id &&
       (!t.topicId || t.topicId === l.topicId),
   );
-  return `<div class="breadcrumbs"><a href="#/course/${c.id}">${e(c.title)}</a>${icon("chevron")}<span>${e(l.title)}</span></div><div class="lesson-layout rz-lesson-redesign"><div class="panel lesson-content"><header class="rz-lesson-heading">${badge(l.free ? "درس مجاني" : "درس للمشتركين", "badge-purple")}<h1>${e(l.title)}</h1>${l.durationSeconds > 0 ? `<span>${l.durationSeconds < 60 ? l.durationSeconds + " ثانية" : Math.ceil(l.durationSeconds / 60) + " دقيقة"}</span>` : ""}</header>${l.videoAssetId && l.videoStatus && l.videoStatus !== "ready" ? notice(l.videoStatus === "processing" ? "الفيديو قيد التجهيز بجودة 720p. يمكنك قراءة الدرس والعودة لاحقًا." : "الفيديو غير متاح حاليًا.", "clock") : l.videoAssetId ? `<video controls playsinline preload="metadata" src="/api/media/${e(l.videoAssetId)}" class="lesson-video" ${l.posterAssetId ? `poster="/api/media/${e(l.posterAssetId)}"` : ""}></video>${!l.videoStatus || l.videoStatus === "ready" ? `<div class="offline-video-actions" data-offline-video-wrap="${e(l.videoAssetId)}"><button type="button" class="btn btn-outline" data-offline-video="${e(l.videoAssetId)}" data-file-name="${e(l.title + ".mp4")}"><span aria-hidden="true">↓</span><span data-offline-video-label>تنزيل الفيديو للمشاهدة دون إنترنت</span></button><div class="offline-video-progress" data-offline-video-progress hidden><div class="offline-progress-track"><span></span></div><small data-offline-video-status>جارٍ تجهيز التنزيل…</small></div><a class="rz-saved-link" href="/offline.html">الفيديوهات المحفوظة</a></div>` : ""}` : l.videoUrl && safeUrl(l.videoUrl) ? `<video controls playsinline class="lesson-video" width="100%" preload="metadata" src="${safeUrl(l.videoUrl)}"></video>` : `<div class="video-empty"><div>${icon("book")}<h3>افهم الفكرة… من هنا</h3><p>درس نصي توضيحي · لم يُضف فيديو بعد</p></div></div>`}<p>${e(l.body)}</p>${l.fileAssetIds?.length ? `<div class="stack spaced"><h3>ملفات الدرس</h3>${l.fileAssetIds.map((id, i) => `<a class="text-link" href="/api/media/${e(id)}" target="_blank" rel="noopener noreferrer">${icon("file")} تحميل ملف الدرس ${i + 1}</a><button type="button" class="btn btn-outline btn-sm" data-offline-file="${e(id)}" data-file-name="${e(l.attachmentNames?.[i] || `ملف الدرس ${i + 1}`)}">حفظ على الجهاز</button>`).join("")}</div>` : ""}${l.example ? `<div class="example-box"><h3>نفكّر فيها سوا</h3><p>${e(l.example)}</p></div>` : ""}<div id="lesson-study"></div>${practiceIds.length > 1 ? `<div class="spaced">${btn("أسئلة تطبيق هذا الدرس (" + practiceIds.length + ")", "#/bank?questions=" + encodeURIComponent(practiceIds.join(",")), "outline")}</div>` : ""}${lessonTests.length ? `<div class="stack spaced"><h2>قياس سريع — اختياري</h2>${lessonTests.map((t) => btn(e(t.title), "#/tests/" + t.id, "outline")).join("")}</div>` : ""}${q ? `<h2>جرّب فهمك</h2><div class="spaced">${questionCard(q)}</div>` : ""}<button class="btn btn-primary spaced" data-action="complete-lesson" data-course="${c.id}" data-id="${l.id}">${icon(student.completed.includes(l.id) ? "check" : "book")} ${student.completed.includes(l.id) ? "أكملت هذا الدرس" : l.videoAssetId || l.videoUrl ? "أكملت المشاهدة" : "أنهيت القراءة"}</button></div><aside class="panel"><h2>دروس هذه الدورة</h2><div class="stack spaced">${c.lessons.filter(x => x.visible !== false).map((x) => `<a href="#/lesson/${c.id}/${x.id}" class="text-link" ${x.id === l.id ? 'aria-current="page"' : ""}>${icon(x.id === l.id ? "play" : "book")}${e(x.title)}</a>`).join("")}${btn("افتح المسودة", "#/scratch", "outline")}${btn("اسأل المدرس", "#/tutor", "light")}</div></aside></div>`;
+  return `<div class="breadcrumbs"><a href="#/${account.entitled ? "study-course" : "course"}/${c.id}">${e(c.title)}</a>${icon("chevron")}<span>${e(l.title)}</span></div><div class="lesson-layout rz-lesson-redesign"><div class="panel lesson-content"><header class="rz-lesson-heading">${badge(l.free ? "درس مجاني" : "درس للمشتركين", "badge-purple")}<h1>${e(l.title)}</h1>${l.durationSeconds > 0 ? `<span>${l.durationSeconds < 60 ? l.durationSeconds + " ثانية" : Math.ceil(l.durationSeconds / 60) + " دقيقة"}</span>` : ""}</header>${l.videoAssetId && l.videoStatus && l.videoStatus !== "ready" ? notice(l.videoStatus === "processing" ? "الفيديو قيد التجهيز بجودة 720p. يمكنك قراءة الدرس والعودة لاحقًا." : "الفيديو غير متاح حاليًا.", "clock") : l.videoAssetId ? `<video controls playsinline preload="metadata" src="/api/media/${e(l.videoAssetId)}" class="lesson-video" ${l.posterAssetId ? `poster="/api/media/${e(l.posterAssetId)}"` : ""}></video>${!l.videoStatus || l.videoStatus === "ready" ? `<div class="offline-video-actions" data-offline-video-wrap="${e(l.videoAssetId)}"><button type="button" class="btn btn-outline" data-offline-video="${e(l.videoAssetId)}" data-file-name="${e(l.title + ".mp4")}"><span aria-hidden="true">↓</span><span data-offline-video-label>تنزيل الفيديو للمشاهدة دون إنترنت</span></button><div class="offline-video-progress" data-offline-video-progress hidden><div class="offline-progress-track"><span></span></div><small data-offline-video-status>جارٍ تجهيز التنزيل…</small></div><a class="rz-saved-link" href="/offline.html">الفيديوهات المحفوظة</a></div>` : ""}` : l.videoUrl && safeUrl(l.videoUrl) ? `<video controls playsinline class="lesson-video" width="100%" preload="metadata" src="${safeUrl(l.videoUrl)}"></video>` : `<div class="video-empty"><div>${icon("book")}<h3>افهم الفكرة… من هنا</h3><p>درس نصي توضيحي · لم يُضف فيديو بعد</p></div></div>`}<p>${e(l.body)}</p>${l.fileAssetIds?.length ? `<div class="stack spaced"><h3>ملفات الدرس</h3>${l.fileAssetIds.map((id, i) => `<a class="text-link" href="/api/media/${e(id)}" target="_blank" rel="noopener noreferrer">${icon("file")} تحميل ملف الدرس ${i + 1}</a><button type="button" class="btn btn-outline btn-sm" data-offline-file="${e(id)}" data-file-name="${e(l.attachmentNames?.[i] || `ملف الدرس ${i + 1}`)}">حفظ على الجهاز</button>`).join("")}</div>` : ""}${l.example ? `<div class="example-box"><h3>نفكّر فيها سوا</h3><p>${e(l.example)}</p></div>` : ""}<div id="lesson-study"></div>${practiceIds.length > 1 ? `<div class="spaced">${btn("أسئلة تطبيق هذا الدرس (" + practiceIds.length + ")", "#/bank?questions=" + encodeURIComponent(practiceIds.join(",")), "outline")}</div>` : ""}${lessonTests.length ? `<div class="stack spaced"><h2>قياس سريع — اختياري</h2>${lessonTests.map((t) => btn(e(t.title), "#/tests/" + t.id, "outline")).join("")}</div>` : ""}${q ? `<h2>جرّب فهمك</h2><div class="spaced">${questionCard(q)}</div>` : ""}<button class="btn btn-primary spaced" data-action="complete-lesson" data-course="${c.id}" data-id="${l.id}">${icon(student.completed.includes(l.id) ? "check" : "book")} ${student.completed.includes(l.id) ? "أكملت هذا الدرس" : l.videoAssetId || l.videoUrl ? "أكملت المشاهدة" : "أنهيت القراءة"}</button></div><aside class="panel"><h2>دروس هذه الدورة</h2><div class="stack spaced">${c.lessons.filter(x => x.visible !== false).map((x) => `<a href="#/lesson/${c.id}/${x.id}" class="text-link" ${x.id === l.id ? 'aria-current="page"' : ""}>${icon(x.id === l.id ? "play" : "book")}${e(x.title)}</a>`).join("")}${btn("افتح المسودة", "#/scratch", "outline")}${btn("اسأل المدرس", "#/tutor", "light")}</div></aside></div>`;
 }
 // غلاف الطالب (الشريط العلوي والقائمة) يُبنى في student-shell.js ويلفّ الصفحة كاملة.
 export function studentShell(content) {
@@ -198,9 +198,9 @@ export function progressPage() {
     "progress",
   );
 }
-export function bankPage() {
+export function bankPage(practice = false) {
   return studentShell(
-    `${pageHeading("الفهم يتقوّى بالتجربة", "سؤال يفتح لك فكرة.", "أسئلة مصنّفة حسب القسم والمادة. تُحفظ الإجابات في حسابك، وتنتقل الأخطاء إلى دفترك.")}<div class="filters"><div class="search-box">${icon("search")}<input id="question-search" type="search" aria-label="بحث في الأسئلة" placeholder="ابحث عن فكرة أو سؤال…"></div><select id="question-section" aria-label="تصفية حسب القسم"><option value="all">كل الأقسام</option>${visibleSections()
+    `${pageHeading("", practice ? "تدرّب" : "بنك الأسئلة", "اختر المادة وحل سؤالًا في كل مرة.")}<div class="filters"><div class="search-box">${icon("search")}<input id="question-search" type="search" aria-label="بحث في الأسئلة" placeholder="ابحث عن فكرة أو سؤال…"></div><select id="question-section" aria-label="تصفية حسب القسم"><option value="all">كل الأقسام</option>${visibleSections()
       .filter((s) => s.status !== "coming")
       .map((s) => `<option value="${s.id}">${e(s.title)}</option>`)
       .join(
@@ -223,38 +223,43 @@ export function mistakesPage() {
     "mistakes",
   );
 }
-export function testsPage(id) {
-  return studentShell(
-    `${pageHeading("تدرّب على لحظة الاختبار", "اختبر فهمك. وراجع خطوتك.", "اختر اختبارًا، والتصحيح والنتيجة يُحسبان على الخادم.")}<div class="stack">${
-      (db.tests || [])
-        .filter((t) => t.visible && (!id || t.id === id))
-        .map(
-          (t) =>
-            `<article class="panel"><span class="badge badge-purple">${t.demo ? "اختبار توضيحي — ليس اختبارًا رسميًا" : t.access === "free" ? "اختبار مجاني" : "للمشتركين"}</span><h2 class="spaced">${e(t.title)}</h2><p>${t.count ?? t.questionIds?.length ?? 0} أسئلة · ${Math.ceil(t.duration / 60)} دقائق · ${t.points} درجة للسؤال</p><button class="btn btn-primary spaced" data-action="start-quiz" data-test="${e(t.id)}">${t.locked ? "الاشتراك للوصول" : "ابدأ الاختبار"} ${icon("arrow")}</button></article>`,
-        )
-        .join("") ||
-      empty("الاختبارات قيد الإعداد", "ستظهر هنا الاختبارات عند نشرها.")
-    }</div>`,
-    "tests",
-  );
+export function notificationsPage() {
+  const updates = (db.updates || []).filter(update => update.visible !== false)
+    .slice().sort((a,b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).slice(0, 8);
+  return studentShell(`<header class="study-heading"><h1>الإشعارات</h1></header>${updates.length
+    ? '<div class="stack">' + updates.map(update => `<article class="panel"><h2>${e(update.title)}</h2><time>${new Date(update.updatedAt).toLocaleDateString("ar-SA")}</time></article>`).join("") + '</div>'
+    : empty("ما فيه إشعارات جديدة", "تظهر تحديثات المنصة المنشورة هنا.", "bell")}`, "notifications");
 }
+
+export function testsPage(id) {
+  const tests = (db.tests || []).filter(test => test.visible && (!id || test.id === id));
+  const history = student.attempts.filter(attempt => !id || attempt.testId === id);
+  return studentShell(`<header class="study-heading"><h1>الاختبارات</h1><p>اختر اختبارًا أو راجع نتيجة محاولة سابقة.</p></header>
+    <section><h2>الاختبارات المتاحة</h2><div class="study-test-grid">${tests.map(test => `<article class="panel study-test">
+      <h3>${e(test.title)}</h3><p>${test.count ?? test.questionIds?.length ?? 0} أسئلة · ${Math.ceil(test.duration / 60)} دقائق</p>
+      ${test.demo ? '<small>اختبار توضيحي</small>' : ""}
+      ${test.locked ? btn("شاهد الباقات", "#/pricing", "outline") : `<button class="btn btn-primary" data-action="start-quiz" data-test="${e(test.id)}">ابدأ الاختبار ${icon("arrow")}</button>`}
+    </article>`).join("") || empty("الاختبارات قيد الإعداد", "ستظهر هنا بعد نشرها.")}</div></section>
+    <section class="spaced"><h2>الاختبارات المكتملة</h2>${history.length ? `<ul class="panel study-lesson-list">${history.map(attempt => `<li><div><strong>${e(attempt.title || db.tests?.find(test => test.id === attempt.testId)?.title || "محاولة اختبار")}</strong><small>${new Date(attempt.date).toLocaleDateString("ar-SA")} · ${attempt.correct}/${attempt.total}</small></div>${btn("عرض النتيجة", "#/results/" + encodeURIComponent(attempt.id), "outline")}</li>`).join("")}</ul>` : '<p class="muted">تظهر نتائجك هنا بعد إنهاء أول اختبار.</p>'}</section>`, "tests");
+}
+
 export function resultsPage(id) {
-  const a =
-    student.attempts.find((a) => a.id === id) || student.attempts.at(-1);
-  if (!a)
-    return studentShell(
-      empty(
-        "نتيجتك تنتظرك",
-        "لم تكمل اختبارًا بعد. جرّب الاختبار التوضيحي لتشاهد نتيجة فعلية.",
-        "chart",
-        btn("ابدأ اختبارًا", "#/tests"),
-      ),
-      "tests",
-    );
-  return studentShell(
-    `${pageHeading("وقفة للفهم", "كل تجربة تعلّمك شيئًا.", "نتيجة الاختبار التوضيحي، من إجاباتك الفعلية.")}<div class="panel result-score"><div class="score-ring">${Math.round((a.correct / a.total) * 100)}%</div><h2>${a.correct} إجابات صحيحة من ${a.total}</h2><p>الوقت المستخدم: ${a.elapsed} ثانية · ${new Date(a.date).toLocaleDateString("ar-SA")}</p><div class="spaced">${btn("راجع دفتر الأخطاء", "#/mistakes", "outline")} ${btn("جرّب من جديد", "#/tests")}</div></div><div class="stack spaced">${a.review.map((r) => `<div class="panel"><h3>${e(r.text)}</h3><p>إجابتك: ${e(r.choice === null ? "لم تُجب" : r.options[r.choice])}</p><p><strong>الإجابة الصحيحة: ${e(r.options[r.correct])}</strong></p><div class="explanation">${e(r.explanation)}</div></div>`).join("")}</div>`,
-    "tests",
-  );
+  const a = id ? student.attempts.find(attempt => attempt.id === id) : student.attempts.at(-1);
+  if (!a) return studentShell(empty("ما فيه نتيجة متاحة", "ستظهر النتيجة بعد إكمال الاختبار.", "chart", btn("الاختبارات", "#/tests")), "tests");
+  const review = a.review || [];
+  const wrong = review.filter(item => item.choice !== item.correct);
+  const tracks = [...new Set(wrong.map(item => item.trackId || db.questions.find(q => q.id === item.id)?.trackId).filter(Boolean))]
+    .map(id => db.tracks?.find(track => track.id === id)).filter(Boolean);
+  const exactQuestions = wrong.map(item => item.id).filter(id => db.questions.some(question => question.id === id));
+  return studentShell(`<header class="study-heading"><h1>نتيجة الاختبار</h1><p>${e(a.title || "مراجعة المحاولة")}</p></header>
+    <section class="panel result-score"><div class="score-ring">${a.total ? Math.round(a.correct / a.total * 100) : 0}٪</div>
+    <h2>${a.correct} إجابات صحيحة من ${a.total}</h2><p>${a.points ?? a.correct} درجة · ${new Date(a.date).toLocaleDateString("ar-SA")}</p></section>
+    <section class="panel spaced"><h2>موضوعات تحتاج مراجعة</h2>
+      ${tracks.length ? `<ul>${tracks.map(track => `<li>${e(track.title)}</li>`).join("")}</ul>` : wrong.length ? "<p>ابدأ بمراجعة الأسئلة أدناه.</p>" : "<p>أجبت جميع الأسئلة بشكل صحيح.</p>"}
+      ${exactQuestions.length ? btn("تدرّب على الأسئلة التي أخطأت فيها", "#/bank?questions=" + encodeURIComponent(exactQuestions.join(",")), "outline") : btn("عرض الاختبارات", "#/tests", "outline")}</section>
+    <section class="stack spaced"><h2>مراجعة الإجابات</h2>${review.map(item => `<details class="panel question-card"><summary>${e(item.text)}</summary>
+      <p>إجابتك: ${e(item.choice == null ? "لم تُجب" : item.options[item.choice])}</p>
+      <p><strong>الإجابة الصحيحة: ${e(item.options[item.correct])}</strong></p><div class="explanation">${e(item.explanation)}</div></details>`).join("")}</section>`, "tests");
 }
 export function scratchPage() {
   return studentShell(
