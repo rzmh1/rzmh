@@ -334,3 +334,7 @@
   .study-week { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
 .study-question-progress { display: block; width: 100%; accent-color: var(--study-accent); margin-top: 5px; }
+.rz-main .tutor-layout > :is(.tutor-history,.tutor-conversation) { min-width: 0; }
+.rz-main .tutor-history #conversation-list { max-height: 65dvh; overflow-y: auto; }
+.rz-main .tutor-draw-panel > summary { cursor: pointer; font-weight: 700; min-height: 36px; }
+.rz-main .tutor-draw-panel[open] > summary { margin-bottom: 12px; }
