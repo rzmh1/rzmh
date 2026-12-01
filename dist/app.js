@@ -1053,6 +1053,7 @@ document.addEventListener("keydown", (ev) => {
     toggle?.setAttribute("aria-expanded", "false");
     if (toggle) {
       toggle.innerHTML = icon("menu");
+      toggle.setAttribute("aria-label", "فتح قائمة التنقل");
       toggle.focus();
     }
   }
@@ -1068,7 +1069,7 @@ document.addEventListener("keydown", (ev) => {
 });
 document.addEventListener("click", (ev) => {
   const nav = document.querySelector("#main-nav.open");
-  if (!nav || ev.target.closest('[data-action="mobile-menu"]') || (nav.contains(ev.target) && !ev.target.closest("#main-nav a"))) return;
+  if (!nav || ev.composedPath().some(node => node.dataset?.action === "mobile-menu") || (nav.contains(ev.target) && !ev.target.closest("#main-nav a"))) return;
   document.querySelector("#main-nav")?.classList.remove("open");
   const toggle = document.querySelector('[data-action="mobile-menu"]');
   toggle?.setAttribute("aria-expanded", "false");
