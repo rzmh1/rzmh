@@ -307,11 +307,24 @@ export function mountLearning(kind, id, toast, rerender) {
     if (kind !== "plan") return drawJourney();
     const p = progress;
     const current = p.plan.tasks.filter(task => !task.course_id || p.selection.includes(task.course_id));
-    const dates = [...new Set(current.map(task => task.scheduled_date).filter(Boolean))].sort();
+    const week = Array.from({length: 7}, (_, index) => {
+      const date = new Date(p.week.start + "T12:00Z");
+      date.setUTCDate(date.getUTCDate() + index);
+      return date.toISOString().slice(0, 10);
+    });
+    const focusDate = new URLSearchParams(location.hash.split("?")[1] || "").get("day");
+    const dates = [...new Set(current.map(task => task.scheduled_date).filter(Boolean).concat(week.includes(focusDate) ? [focusDate] : []))].sort();
+    const delayed = current.filter(task => task.kind !== "break" && task.status === "pending" && task.scheduled_date && task.scheduled_date < p.today.date).length;
+    const overview = `<dl class="study-plan-overview"><div><dt>موعد الاختبار</dt><dd>${p.profile.examDate ? dayLabel(p.profile.examDate) : "غير محدد"}</dd></div>
+      <div><dt>وقت المذاكرة يوميًا</dt><dd>${p.profile.dailyMinutes ? p.profile.dailyMinutes / 60 + " ساعة" : "غير محدد"}</dd></div>
+      <div><dt>إنجاز هذا الأسبوع</dt><dd>${p.week.percent == null ? "لا مهام محسوبة" : p.week.percent + "٪"}</dd></div>
+      <div><dt>مهام متأخرة</dt><dd>${delayed}</dd></div></dl>`;
     target.innerHTML = `<section class="study-plan"><header class="study-heading"><h1>خطتي</h1><p>جدول مذاكرتك والمهام القادمة.</p></header>${p.plan.summary && p.selection.length
-      ? `<div class="study-plan-actions">${btn("عدّل الخطة", "#/welcome", "outline")} <button type="button" class="btn btn-outline" data-replan>أعد توزيع المتبقي</button></div>
-        <section class="dash-card"><h2>جدول الخطة</h2>${dates.map(date => `<details ${date === p.today.date ? "open" : ""}><summary>${dayLabel(date)}</summary>${current.filter(task => task.scheduled_date === date).map(taskCard).join("")}</details>`).join("") || "<p>لا توجد مهام مجدولة.</p>"}</section>`
-      : empty("ابدأ خطتك", "حدّد اختبارك ووقت مذاكرتك ومصادرك.", "calendar", btn("اضبط خطتي", "#/welcome"))}</section>`;
+      ? `<div class="panel">${overview}</div><section class="spaced"><h2>تقويم هذا الأسبوع</h2><div class="study-week">${week.map(date =>
+          `<a href="#/plan?day=${date}" ${date === (focusDate || p.today.date) ? 'aria-current="date"' : ""}><strong>${dayLabel(date)}</strong><small>${current.filter(task => task.scheduled_date === date && task.kind !== "break").length} مهام</small></a>`).join("")}</div></section>
+        <div class="study-plan-actions spaced">${btn("عدّل الخطة", "#/welcome", "outline")} <button type="button" class="btn btn-outline" data-replan>أعد توزيع المتبقي</button></div>
+        <section class="dash-card"><h2>جدول الخطة</h2>${dates.map(date => `<details ${date === (focusDate || p.today.date) ? "open" : ""}><summary>${dayLabel(date)}</summary>${current.filter(task => task.scheduled_date === date).map(taskCard).join("") || "<p>لا توجد مهام لهذا اليوم.</p>"}</details>`).join("") || "<p>لا توجد مهام مجدولة.</p>"}</section>`
+      : empty("ابدأ خطتك", "حدّد اختبارك ووقت مذاكرتك ومصادرك.", "calendar", btn("اضبط خطتي", "#/welcome") + btn("لاحقًا", "#/dashboard", "outline"))}</section>`;
   }
   function drawJourney() {
     const p = progress,
@@ -347,9 +360,9 @@ export function mountLearning(kind, id, toast, rerender) {
       ? "#/lesson/" + encodeURIComponent(lastCourse.id) + "/" + encodeURIComponent(lastLesson.id) + (position > 0 ? "?start=" + Math.floor(position) : "")
       : "";
     target.innerHTML = `<div class="dash rz-today">
-<header class="study-heading study-today-heading"><div><h1>اليوم</h1><p>أهلًا ${e(account.user.name)}</p></div><div class="study-exam">
-  ${p.profile.examDate ? `<span>موعد اختبارك · ${dayLabel(p.profile.examDate)}</span><strong>${p.daysToExam === 0 ? "موعد الاختبار اليوم أو مرّ" : "باقي " + p.daysToExam + " يوم"}</strong>` : btn("حدّد موعد اختبارك", "#/learning-settings", "outline")}
-</div></header>
+<header class="study-heading"><h1>اليوم</h1><p>أهلًا ${e(account.user.name)}</p></header><section class="panel study-exam"><h2>موعد اختبارك</h2>
+  ${p.profile.examDate ? `<span>${dayLabel(p.profile.examDate)}</span><strong>${p.daysToExam === 0 ? "موعد الاختبار اليوم أو مرّ" : "باقي " + p.daysToExam + " يوم"}</strong>` : btn("حدّد موعد اختبارك", "#/learning-settings", "outline")}
+</section>
 <section class="panel study-resume"><div><h2>واصل من حيث توقفت</h2>${resume ? `<p>${e(lastCourse.title)}</p><strong>${e(lastLesson.title)}</strong>${position > 0 ? `<small>موضع المشاهدة · ${Math.floor(position / 60)}:${String(Math.floor(position % 60)).padStart(2, "0")}</small>` : ""}` : "<p>آخر درس تفتحه يظهر هنا.</p>"}</div>
   ${resume ? btn("تابع التعلّم", resume) : btn("افتح دوراتي", "#/courses", "outline")}</section>
 <div class="dash-cols"><div class="dash-col-main">
@@ -365,18 +378,18 @@ ${upcoming.length ? `<section class="dash-card"><div class="dash-card-head"><h2>
 </div><aside class="dash-col-side">
 <section class="dash-card dash-timer"><div class="timer-top"><span>${icon("clock")} جلسة مذاكرة</span><b id="study-clock">00:00</b></div><button class="btn btn-primary btn-sm" data-study-toggle>${icon("play")} ابدأ التوقيت</button></section>
 <section class="dash-card"><div class="dash-card-head"><h2>دوراتي</h2><a class="dash-link" href="#/courses">عرض الكل</a></div>${p.courses.map((c) => `<a class="course-row" href="#/study-course/${c.id}"><span class="course-row-title">${e(c.title)}</span><small>${c.watchedLessons}/${c.lessons} دروس</small><div class="progress-track"><span style="width:${c.percent || 0}%"></span></div></a>`).join("") || `<p class="dash-empty">لم تختر دورات بعد.</p>`}</section>
-<section class="dash-card"><div class="dash-card-head"><h2>دقة إجاباتي</h2><a class="dash-link" href="#/tests">اختبار</a></div>${p.mastery.map((m) => `<div class="mastery-row"><div><strong>${e(catalog.tracks.find((t) => t.id === m.trackId)?.title || m.trackId)}</strong><small>${m.correct} من ${m.total} سؤال${m.limited ? " · بيانات قليلة" : ""}</small></div><b class="${m.accuracy < 70 ? "low" : ""}">${m.accuracy}٪</b>${m.accuracy < 70 ? `<a href="#/track/${m.trackId}" class="dash-link">راجع الدروس ${icon("arrow")}</a>` : ""}</div>`).join("") || `<p class="dash-empty">تظهر دقتك بعد أول اختبار.</p>`}</section>
+
 </aside></div>
 
 <section class="dash-stats">${[
       ["مهام اليوم", ring(p.today.percent)],
       ["إنجاز الأسبوع", ring(p.week.percent)],
       ["وقت المذاكرة", `<b class="stat-num">${minutes(p.today.sessionSeconds)}</b><em>دقيقة اليوم</em>`],
-      ["حتى الاختبار", p.daysToExam === null ? '<a class="stat-link" href="#/learning-settings">حدد الموعد</a>' : `<b class="stat-num">${p.daysToExam}</b><em>يومًا</em>`],
     ]
       .map(([t, v]) => `<div class="dash-stat"><span>${t}</span><div>${v}</div></div>`)
       .join("")}</section>
-<section class="dash-shortcuts" aria-label="وصول سريع"><h2>وصول سريع</h2><div class="dash-shortcut-grid"><a href="#/bank">${icon("book")}<span>بنك الأسئلة</span>${icon("arrow")}</a><a href="#/tests">${icon("check")}<span>الاختبارات</span>${icon("arrow")}</a><a href="#/mistakes">${icon("error")}<span>دفتر الأخطاء</span>${icon("arrow")}</a><a href="#/plan">${icon("calendar")}<span>خطة المذاكرة</span>${icon("arrow")}</a></div></section>
+<section class="dash-card study-review"><div class="dash-card-head"><h2>موضوعات تحتاج مراجعة</h2><a class="dash-link" href="#/tests">اختبار</a></div>${p.mastery.filter(m => m.accuracy < 70).map((m) => `<div class="mastery-row"><div><strong>${e(catalog.tracks.find((t) => t.id === m.trackId)?.title || m.trackId)}</strong><small>${m.correct} من ${m.total} سؤال${m.limited ? " · بيانات قليلة" : ""}</small></div><b class="${m.accuracy < 70 ? "low" : ""}">${m.accuracy}٪</b>${m.accuracy < 70 ? `<a href="#/track/${m.trackId}" class="dash-link">راجع الدروس ${icon("arrow")}</a>` : ""}</div>`).join("") || `<p class="dash-empty">تظهر المواضيع هنا إذا أشارت نتائجك إلى حاجتها للمراجعة.</p>`}</section>
+<section class="dash-shortcuts" aria-label="وصول سريع"><h2>وصول سريع</h2><div class="dash-shortcut-grid"><a href="#/bank">${icon("book")}<span>بنك الأسئلة</span>${icon("arrow")}</a><a href="#/tests">${icon("check")}<span>الاختبارات</span>${icon("arrow")}</a><a href="#/mistakes">${icon("error")}<span>دفتر الأخطاء</span>${icon("arrow")}</a><a href="#/plan">${icon("calendar")}<span>خطة المذاكرة</span>${icon("arrow")}</a><a href="#/tutor">${icon("spark")}<span>المدرّس الذكي</span>${icon("arrow")}</a></div></section>
 </div>`;
   }
   function drawSettings() {

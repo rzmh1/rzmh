@@ -1,3 +1,4 @@
+import { storeConfig } from "./store-config.js";
 import { libraryPage, mountLibrary, studyCoursePage } from "./student-library.js";
 import { platformHome } from "./platform-home.js";
 import { notebookPage, mountNotebook, clearOffline, saveOffline } from "./notebook.js";
@@ -24,7 +25,7 @@ import {
   escape as e,
 } from "./data.js";
 import { header, footer, icon, btn, notice, empty, courseCard } from "./ui.js";
-import { inStudentSpace, studentFrame } from "./student-shell.js";
+import { inStudentSpace, studentFrame, sidebarKey } from "./student-shell.js";
 import * as pages from "./pages.js";
 import { leaksPage, mountLeaks } from "./leaks.js";
 import { mountDrawing } from "./drawing.js";
@@ -197,6 +198,7 @@ export function render(scroll = true) {
     "notebook",
     "scratch",
     "dashboard",
+    "notifications",
     "welcome",
     "choose",
     "courses",
@@ -292,6 +294,9 @@ export function render(scroll = true) {
         }
         case "tools":
           content = `<div class="page-heading"><span class="eyebrow">كل أدواتك، في رُزمة</span><h1>مساحة مذاكرة متكاملة.</h1><p>جرّب الأدوات المتاحة دون حساب. تُحفظ بيانات المذاكرة في حسابك.</p></div><div class="panel">${pages.toolsGrid()}</div>`;
+          break;
+        case "notifications":
+          content = pages.notificationsPage();
           break;
         case "dashboard":
           content = learningPage("journey");
@@ -398,6 +403,11 @@ export function render(scroll = true) {
         case "payment":
           content = paymentStatus(id === "success");
           break;
+        case "contact": {
+          const email = storeConfig(db).supportEmail;
+          content = `<section class="panel rz-student-entry"><h1>تواصل معنا</h1>${email ? `<a href="mailto:${e(email)}" dir="ltr">${e(email)}</a>` : "<p>بيانات التواصل غير متاحة حاليًا.</p>"}</section>`;
+          break;
+        }
         case "about":
           content = pages.aboutPage();
           break;
@@ -590,7 +600,7 @@ function filterBank() {
   );
   f.index = Math.max(0, Math.min(f.index || 0, qs.length - 1));
   target.innerHTML =
-    (qs.length ? `<div class="study-question-nav"><span aria-live="polite">السؤال ${f.index + 1} من ${qs.length}</span><div><button type="button" class="btn btn-outline btn-sm" data-bank-step="-1" ${!f.index ? "disabled" : ""}>السابق</button> <button type="button" class="btn btn-outline btn-sm" data-bank-step="1" ${f.index === qs.length - 1 ? "disabled" : ""}>التالي</button></div></div>${pages.questionCard(qs[f.index])}` : "") ||
+    (qs.length ? `<div class="study-question-nav"><div><span aria-live="polite">السؤال ${f.index + 1} من ${qs.length}</span><progress class="study-question-progress" value="${f.index + 1}" max="${qs.length}" aria-label="تقدم التدريب"></progress></div><div><button type="button" class="btn btn-outline btn-sm" data-bank-step="-1" ${!f.index ? "disabled" : ""}>السابق</button> <button type="button" class="btn btn-outline btn-sm" data-bank-step="1" ${f.index === qs.length - 1 ? "disabled" : ""}>التالي</button></div></div>${pages.questionCard(qs[f.index])}` : "") ||
     empty("جرّب كلمة أو مادة أخرى", "لا توجد أسئلة تطابق هذا البحث.", "search");
   const question = qs[f.index];
   if (question && inStudentSpace(route()[0])) {
@@ -645,11 +655,17 @@ document.addEventListener("click", async (ev) => {
     b.setAttribute('aria-expanded',String(!!open));
   }
   if (d.adminTab) document.querySelector('.admin-page-frame')?.classList.remove('admin-menu-open');
+  if (d.action === "student-sidebar") {
+    const compact = b.closest(".rz-student-app").classList.toggle("sidebar-compact");
+    b.setAttribute("aria-expanded", String(!compact));
+    b.setAttribute("aria-label", compact ? "توسيع القائمة" : "تصغير القائمة");
+    try { localStorage.setItem(sidebarKey, compact ? "1" : "0"); } catch {}
+  }
   if (d.action === "student-menu") {
     const root = document.querySelector(".rz-student-app");
     const opened = root?.classList.toggle("menu-open") || false;
     document.querySelector(".rz-menu-trigger")?.setAttribute("aria-expanded", opened);
-    document.querySelector(".rz-menu-trigger")?.setAttribute("aria-label", opened ? "إغلاق القائمة" : "المزيد من أدوات الطالب");
+    document.querySelector(".rz-menu-trigger")?.setAttribute("aria-label", opened ? "إغلاق القائمة" : "المزيد");
   }
   if (d.action === "mobile-menu") {
     const opened = document.querySelector("#main-nav").classList.toggle("open");
@@ -1040,14 +1056,23 @@ document.addEventListener("keydown", (ev) => {
       toggle.focus();
     }
   }
+  const shell = document.querySelector(".rz-student-app.menu-open");
+  if (shell) {
+    shell.classList.remove("menu-open");
+    const menu = shell.querySelector(".rz-menu-trigger");
+    menu.setAttribute("aria-expanded", "false");
+    menu.setAttribute("aria-label", "المزيد");
+    menu.focus();
+  }
   document.querySelector(".nav-dropdown")?.removeAttribute("open");
 });
 document.addEventListener("click", (ev) => {
-  if (!ev.target.closest("#main-nav a")) return;
+  const nav = document.querySelector("#main-nav.open");
+  if (!nav || ev.target.closest('[data-action="mobile-menu"]') || (nav.contains(ev.target) && !ev.target.closest("#main-nav a"))) return;
   document.querySelector("#main-nav")?.classList.remove("open");
   const toggle = document.querySelector('[data-action="mobile-menu"]');
   toggle?.setAttribute("aria-expanded", "false");
-  if (toggle) toggle.innerHTML = icon("menu");
+  if (toggle) { toggle.innerHTML = icon("menu"); toggle.setAttribute("aria-label", "فتح قائمة التنقل"); }
 });
 document.addEventListener("click", (ev) => {
   if (!ev.target.closest(".skip")) return;

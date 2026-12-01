@@ -170,8 +170,12 @@ test('subscribed student completes onboarding, saves choices and replans real co
   await form.locator('button[type=submit]').click();
   await expect(page).toHaveURL(/#\/plan$/);
   await expect(page.locator('#learning-root')).toContainText('جدول الخطة');
+  await expect(page.locator(".study-week a")).toHaveCount(7);
   await page.goto(app.url+'/#/courses');
   await expect(page.locator('main h1')).toHaveText('دوراتي');
+  await page.locator("#course-search").fill("بحث مستحيل");
+  await expect(page.locator(".study-course-card")).toHaveCount(0);
+  await page.locator("#course-search").clear();
   await expect(page.locator('#welcome-form')).toHaveCount(0);
   await page.locator('.study-course-card a').first().click();
   await expect(page.locator('main')).toContainText('دروس الدورة');
@@ -401,7 +405,7 @@ test('student navigation and long Arabic course labels fit desktop, laptop, tabl
       await expect(page.locator('main h1').first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), route + ' @ ' + width).toBe(true);
       if (width <= 900) {
-        await expect(page.locator('.rz-mobile-nav a')).toHaveCount(4);
+        await expect(page.locator('.rz-mobile-nav a, .rz-mobile-nav button')).toHaveCount(4);
         await expect(page.locator('.rz-menu-trigger')).toBeVisible();
         await page.locator('.rz-menu-trigger').click();
         await expect(page.locator('#app-side')).toBeVisible();
@@ -409,6 +413,10 @@ test('student navigation and long Arabic course labels fit desktop, laptop, tabl
         await page.locator('.rz-menu-trigger').click();
       } else {
         await expect(page.locator('#app-side')).toBeVisible();
+        const toggle = page.locator('.rz-side-toggle');
+        await toggle.click();
+        await expect(page.locator('.rz-student-app')).toHaveClass(/sidebar-compact/);
+        await toggle.click();
         expect(await page.locator('.rz-student-links').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       }
       if (['dashboard','courses','plan','notebook/downloads'].includes(route)) await expect(page.locator('.smart-launcher')).toHaveCount(0);
@@ -418,12 +426,16 @@ test('student navigation and long Arabic course labels fit desktop, laptop, tabl
 
 test('marketing home leads to student entry and keeps the trial inside the signed-in area', async ({ page, app }) => {
   await page.goto(app.url + "/");
-  await expect(page.locator("main h1")).toHaveText("منصة رُزمة للقدرات والتحصيلي");
+  await expect(page.locator("main h1")).toHaveText("كل ما تحتاجه لتستعد لاختبارك، في مكان واحد.");
   await expect(page.locator("main")).not.toContainText("جرّب درسًا مجانيًا");
   await expect(page.locator("header a", { hasText: "إنشاء حساب مجاني" })).toHaveCount(0);
-  await page.locator("main").getByRole("link", { name: "منصة الطالب" }).click();
-  await expect(page.locator("main h1")).toHaveText("منصة الطالب");
-  await page.getByRole("link", { name: "فتح حساب طالب" }).click();
+  await expect(page.locator("header").getByRole("link", { name: "ابدأ الآن" })).toHaveCount(0);
+  const menu = page.locator("header [data-action=mobile-menu]");
+  await menu.click();
+  await expect(page.locator("#main-nav a")).toHaveCount(6);
+  await page.locator("#main-nav").getByText("الرئيسية", { exact: true }).click();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await page.locator("main").getByRole("link", { name: "ابدأ الآن" }).click();
   const form = page.locator("#auth-form");
   await form.locator("[name=name]").fill("طالب تجربة المتجر");
   await form.locator("[name=email]").fill(randomUUID() + "@example.test");

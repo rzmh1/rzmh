@@ -21,7 +21,7 @@ export function mountLeaks(toast, id) {
     root.innerHTML = `<section class="panel study-leak-day">
       <a class="text-link" href="#/leaks">كل الأيام</a>
       <h2>${e(day.title)}</h2><time datetime="${e(day.day)}">${date(day.day)}</time>
-      <div class="study-leak-actions"><button class="btn btn-primary" data-action="start-quiz" data-test="${e(day.test_id)}">${icon("clock")} ابدأ اختبار التسريبات</button>
+      <div class="study-leak-actions"><button class="btn btn-primary" data-action="start-quiz" data-test="${e(day.test_id)}">${icon("clock")} اختبر نفسك</button>
       ${day.result ? btn("آخر نتيجة · " + day.result.correct + "/" + day.result.total, "#/results/" + encodeURIComponent(day.result.id), "outline") : ""}</div>
       ${question ? `<article class="study-leak-question"><div class="study-question-nav">
         <span>السؤال ${index + 1} من ${day.questions.length}</span>

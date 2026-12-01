@@ -127,6 +127,14 @@ export function createApp(cfg = config()) {
   function contentFor(user) {
     const value = store.getContent();
     value.instructors = learning.catalog(user).instructors;
+    const listedCourses = value.courses.filter(course =>
+      courseVisible(value, course) && !course.demo && !/نموذج|توضيح|تجريبي/.test(course.status || ""));
+    value.publicStats = {
+      courses: listedCourses.length,
+      teachers: value.instructors.filter(teacher => teacher.published && !teacher.deleted && !teacher.demo && teacher.kind !== "source").length,
+      lessons: listedCourses.reduce((count, course) => count + course.lessons.filter(lesson => lesson.visible !== false).length, 0),
+      questions: value.questions.filter(question => !question.demo && questionVisible(value, question)).length,
+    };
     value.services = {
       ai: !!store.setting("ai").enabled,
       payment: !!store.setting("payment").enabled,
@@ -684,6 +692,8 @@ export function createApp(cfg = config()) {
         const t = store.getContent().tests.find((t) => t.id === a.test_id);
         const result = {
           id: a.id,
+          testId: a.test_id,
+          title: t?.title || "",
           date: now(),
           correct,
           total: qs.length,
