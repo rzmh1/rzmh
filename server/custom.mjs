@@ -2,9 +2,9 @@ import { randomUUID, randomBytes } from "node:crypto";
 import { fail, cleanText } from "./security.mjs";
 
 export const PAGE_PLACEMENTS = Object.freeze({
-  home: ["top", "hero", "exams", "catalog", "features", "pricing", "faq", "bottom"],
-  student: ["top", "bottom"],
-  dashboard: ["top", "hero", "today", "extras", "upcoming", "timer", "courses", "accuracy", "bottom"],
+  home: ["shell", "top", "hero", "exams", "catalog", "features", "pricing", "faq", "bottom"],
+  student: ["shell", "top", "bottom"],
+  dashboard: ["shell", "top", "hero", "today", "extras", "upcoming", "timer", "courses", "accuracy", "bottom"],
   choose: ["top", "bottom"],
   sections: ["top", "bottom"],
   section: ["top", "bottom"],
