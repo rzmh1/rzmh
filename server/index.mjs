@@ -1389,7 +1389,7 @@ export function createApp(cfg = config()) {
         const b = await jsonBody(req, 400000);
         return send(saveCode(store, user, b, b.publish === true ? "published" : "draft"));
       }
-      const pageBlockMatch = /^\\/api\\/admin\\/page-blocks\\/([\\w-]+)$/.exec(path);
+      const pageBlockMatch = /^\/api\/admin\/page-blocks\/([\w-]+)$/.exec(path);
       if (pageBlockMatch && method === "GET") {
         const block = db.prepare("SELECT * FROM page_blocks WHERE id=? AND deleted_at IS NULL").get(pageBlockMatch[1]);
         if (!block) fail(404, "القسم غير موجود");
