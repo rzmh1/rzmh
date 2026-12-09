@@ -88,7 +88,7 @@ export async function loadPaymentStatus(toast) {
   };
 }
 export function tutorLive() {
-  return `<div class="ai-full">${pageHeading("مدرّسك في رُزمة", "اسأل عن سؤال. وشاهد الحل خطوة بخطوة.", "اكتب سؤالًا واحدًا أو أرفق صورته؛ لا ترفع ملفًا كاملًا.")}<div class="notice">${icon("spark")}<p>يركّز المدرس على أسئلة القدرات والتحصيلي وSTEP ومصادر رُزمة. يشرح السؤال على لوحة الحل دون تشغيل شرح محاضرة كاملة.</p></div><div class="tutor-layout"><div class="panel"><div class="admin-bar"><h2>محادثاتك</h2><button class="btn btn-outline btn-sm" data-ai-new>محادثة جديدة ${icon("plus")}</button></div><div id="conversation-list"></div></div><div class="panel"><div id="ai-chat" class="ai-chat" aria-live="polite"><div class="chat-welcome">${icon("spark")}<h3>ما السؤال الذي تريد فهمه؟</h3><p>اكتب السؤال أو أرفق صورته، ويمكنك الرسم في مساحة الحل.</p></div></div><form id="tutor-form"><label for="tutor-input">سؤالك أو موضع استفسارك</label><textarea id="tutor-input" name="message" maxlength="1200" placeholder="اكتب السؤال أو اشرح الجزء الذي لم تفهمه…"></textarea><div class="tutor-attachment"><label for="tutor-attachment" class="btn btn-outline btn-sm">${icon("image")} إرفاق صورة سؤال</label><input id="tutor-attachment" name="attachment" type="file" accept="image/jpeg,image/png,image/webp" hidden><small id="tutor-file-name" class="muted">صورة JPG أو PNG أو WebP حتى ٤ ميجابايت</small></div><section class="tutor-draw-panel"><div class="admin-bar"><div><h3>مساحة رسم الطالب</h3><small class="muted">اكتب خطواتك أو ارسم الجزء الذي تريد شرحه.</small></div><div class="tutor-draw-actions"><input id="tutor-pen-color" type="color" value="#594775" aria-label="لون القلم"><input id="tutor-pen-size" type="range" min="2" max="12" value="4" aria-label="سمك القلم"><button type="button" class="btn btn-outline btn-sm" data-tutor-draw="pen">قلم</button><button type="button" class="btn btn-outline btn-sm" data-tutor-draw="marker">تمييز</button><button type="button" class="btn btn-outline btn-sm" data-tutor-draw="undo">تراجع</button><button type="button" class="btn btn-outline btn-sm" data-tutor-draw="clear">مسح</button></div></div><canvas id="tutor-drawing-canvas" width="900" height="340" aria-label="مساحة رسم السؤال"></canvas><small class="muted">الرسم لا يُرسل إلا عند الضغط على «اسأل المدرس».</small></section><div class="admin-bar spaced"><small id="ai-quota" class="muted">يُتحقق من صلاحية الاشتراك والحد اليومي على الخادم.</small><button class="btn btn-primary" type="submit">اسأل المدرس ${icon("arrow")}</button></div><p id="ai-error" class="form-error" role="alert"></p></form></div></div></div>`;
+  return `<div class="ai-full">${pageHeading("مدرّسك في رُزمة", "اسأل عن سؤال. وشاهد الحل خطوة بخطوة.", "اكتب سؤالًا واحدًا أو أرفق صورته؛ لا ترفع ملفًا كاملًا.")}<div class="notice">${icon("spark")}<p>يركّز المدرس على أسئلة القدرات والتحصيلي وSTEP ومصادر رُزمة. يشرح السؤال على لوحة الحل دون تشغيل شرح محاضرة كاملة.</p></div><div class="tutor-layout"><div class="panel"><div class="admin-bar"><h2>محادثاتك</h2><button class="btn btn-outline btn-sm" data-ai-new>محادثة جديدة ${icon("plus")}</button></div><div id="conversation-list"></div></div><div class="panel"><div id="ai-chat" class="ai-chat" aria-live="polite"><div class="chat-welcome">${icon("spark")}<h3>ما السؤال الذي تريد فهمه؟</h3><p>اكتب السؤال أو أرفق صورته، ويمكنك الرسم في مساحة الحل.</p></div></div><form id="tutor-form"><label for="tutor-input">سؤالك أو موضع استفسارك</label><textarea id="tutor-input" name="message" maxlength="1200" placeholder="اكتب السؤال أو اشرح الجزء الذي لم تفهمه…"></textarea><div class="tutor-quick-prompts" role="group" aria-label="اختصارات المدرس"><button type="button" data-tutor-prompt="اشرح الفكرة بأبسط طريقة، وبخطوات قصيرة.">شرح أبسط</button><button type="button" data-tutor-prompt="أعطني تلميحًا واحدًا دون كشف الإجابة مباشرة.">أعطني تلميحًا</button><button type="button" data-tutor-prompt="حل السؤال خطوة بخطوة، ووضّح سبب كل خطوة.">حل خطوة بخطوة</button><button type="button" data-tutor-prompt="اسألني سؤالًا قصيرًا للتأكد من فهمي بعد الشرح.">اختبر فهمي</button></div><div class="tutor-attachment"><label for="tutor-attachment" class="btn btn-outline btn-sm">${icon("image")} إرفاق صورة سؤال</label><input id="tutor-attachment" name="attachment" type="file" accept="image/jpeg,image/png,image/webp" hidden><small id="tutor-file-name" class="muted">صورة JPG أو PNG أو WebP حتى ٤ ميجابايت</small></div><section class="tutor-draw-panel"><div class="admin-bar"><div><h3>مساحة رسم الطالب</h3><small class="muted">اكتب خطواتك أو ارسم الجزء الذي تريد شرحه.</small></div><div class="tutor-draw-actions"><input id="tutor-pen-color" type="color" value="#594775" aria-label="لون القلم"><input id="tutor-pen-size" type="range" min="2" max="12" value="4" aria-label="سمك القلم"><button type="button" class="btn btn-outline btn-sm" data-tutor-draw="pen">قلم</button><button type="button" class="btn btn-outline btn-sm" data-tutor-draw="marker">تمييز</button><button type="button" class="btn btn-outline btn-sm" data-tutor-draw="undo">تراجع</button><button type="button" class="btn btn-outline btn-sm" data-tutor-draw="clear">مسح</button></div></div><canvas id="tutor-drawing-canvas" width="900" height="340" aria-label="مساحة رسم السؤال"></canvas><small class="muted">الرسم لا يُرسل إلا عند الضغط على «اسأل المدرس».</small></section><div class="admin-bar spaced"><small id="ai-quota" class="muted">يُتحقق من صلاحية الاشتراك والحد اليومي على الخادم.</small><button class="btn btn-primary" type="submit">اسأل المدرس ${icon("arrow")}</button></div><p id="ai-error" class="form-error" role="alert"></p></form></div></div></div>`;
 }
 export function teacherBoardMarkup(text) {
   const raw = String(text || "");
@@ -114,7 +114,7 @@ export function teacherBoardMarkup(text) {
   const canvas = diagram?.shapes.length
     ? `<canvas class="tutor-teacher-canvas" width="1000" height="600" data-teacher-diagram="${e(JSON.stringify(diagram))}" aria-label="رسم توضيحي من مدرس رُزمة"></canvas>`
     : "";
-  return `<section class="tutor-solution-board" dir="rtl"><div class="tutor-board-heading"><span>${icon("presentation")} سبورة مدرس رُزمة</span><small>${steps.length} خطوات</small></div>${canvas}<div class="tutor-board-steps">${steps.map((line, index) => `<div class="tutor-board-step" data-board-step="${index}" ${index ? "hidden" : ""}><b>${index + 1}</b><p dir="auto">${e(line)}</p></div>`).join("")}</div><div class="tutor-board-controls"><button type="button" class="btn btn-outline btn-sm" data-board-next ${steps.length <= 1 ? "hidden" : ""}>الخطوة التالية</button><button type="button" class="btn btn-ghost btn-sm" data-board-all ${steps.length <= 1 ? "hidden" : ""}>عرض كل الحل</button></div></section>`;
+  return `<section class="tutor-solution-board" dir="rtl"><div class="tutor-board-heading"><span>${icon("presentation")} سبورة مدرس رُزمة</span><div class="tutor-board-meta"><small data-board-progress aria-live="polite">الخطوة 1 من ${steps.length}</small><small>${steps.length} خطوات</small></div></div>${canvas}<div class="tutor-board-steps">${steps.map((line, index) => `<div class="tutor-board-step" data-board-step="${index}" ${index ? "hidden" : ""}><b>${index + 1}</b><p dir="auto">${e(line)}</p></div>`).join("")}</div><div class="tutor-board-controls"><button type="button" class="btn btn-outline btn-sm" data-board-prev ${steps.length <= 1 ? "hidden" : "hidden"}>الخطوة السابقة</button><button type="button" class="btn btn-primary btn-sm" data-board-next ${steps.length <= 1 ? "hidden" : ""}>الخطوة التالية</button><button type="button" class="btn btn-ghost btn-sm" data-board-all ${steps.length <= 1 ? "hidden" : ""}>عرض كل الحل</button></div></section>`;
 }
 export function mountTutor(toast) {
   let conversationId = null,
@@ -221,10 +221,36 @@ export function mountTutor(toast) {
     if (drawAction === "pen" || drawAction === "marker") { drawTool = drawAction; document.querySelectorAll("[data-tutor-draw=pen], [data-tutor-draw=marker]").forEach((button) => button.classList.toggle("active", button.dataset.tutorDraw === drawTool)); }
     if (drawAction === "undo") { strokes.pop(); hasDrawing = strokes.length > 0 || !!baseImage; paintDrawing(); }
     if (drawAction === "clear") { strokes = []; hasDrawing = !!baseImage; paintDrawing(); }
+    const quickPrompt = ev.target.closest("[data-tutor-prompt]");
+    if (quickPrompt) {
+      const input = document.querySelector("#tutor-input");
+      if (input) { input.value = quickPrompt.dataset.tutorPrompt || ""; input.focus(); }
+    }
+    const previous = ev.target.closest("[data-board-prev]");
     const next = ev.target.closest("[data-board-next]");
-    if (next) { const board = next.closest(".tutor-solution-board"); const hidden = board.querySelector("[data-board-step][hidden]"); if (hidden) hidden.hidden = false; if (!board.querySelector("[data-board-step][hidden]")) next.hidden = true; }
+    if (previous || next) {
+      const board = (previous || next).closest(".tutor-solution-board");
+      const steps = [...board.querySelectorAll("[data-board-step]")];
+      const current = steps.findIndex((step) => !step.hidden);
+      const index = Math.max(0, Math.min(steps.length - 1, (current < 0 ? 0 : current) + (next ? 1 : -1)));
+      steps.forEach((step, i) => { step.hidden = i !== index; });
+      const progress = board.querySelector("[data-board-progress]");
+      if (progress) progress.textContent = `الخطوة ${index + 1} من ${steps.length}`;
+      const previousButton = board.querySelector("[data-board-prev]");
+      const nextButton = board.querySelector("[data-board-next]");
+      if (previousButton) previousButton.hidden = index === 0;
+      if (nextButton) nextButton.hidden = index === steps.length - 1;
+    }
     const all = ev.target.closest("[data-board-all]");
-    if (all) { const board = all.closest(".tutor-solution-board"); board.querySelectorAll("[data-board-step]").forEach((step) => step.hidden = false); board.querySelector("[data-board-next]")?.setAttribute("hidden", ""); all.hidden = true; }
+    if (all) {
+      const board = all.closest(".tutor-solution-board");
+      board.querySelectorAll("[data-board-step]").forEach((step) => { step.hidden = false; });
+      const progress = board.querySelector("[data-board-progress]");
+      if (progress) progress.textContent = `كل الخطوات · ${board.querySelectorAll("[data-board-step]").length}`;
+      board.querySelector("[data-board-prev]")?.setAttribute("hidden", "");
+      board.querySelector("[data-board-next]")?.setAttribute("hidden", "");
+      all.hidden = true;
+    }
     const c = ev.target.closest("[data-conversation]");
     if (c) {
       try {
