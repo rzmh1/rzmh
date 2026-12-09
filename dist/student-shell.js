@@ -2,7 +2,7 @@ import { account } from "./api.js";
 import { escape as e } from "./data.js";
 import { icon, logo } from "./ui.js";
 
-export const studentRoutes = ["notebook","dashboard","welcome","choose","journey","learning-settings","bank","tests","quiz","results","mistakes","plan","progress","tutor","leaks","scratch","lesson","subscription"];
+export const studentRoutes = ["notebook","dashboard","welcome","choose","journey","learning-settings","sections","bank","tests","quiz","results","mistakes","plan","progress","tutor","leaks","scratch","lesson","subscription"];
 export const inStudentSpace = (route) => studentRoutes.includes(route) && !!account.user && (account.entitled || account.user.role === "admin");
 
 const groups = [
