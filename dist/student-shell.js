@@ -28,5 +28,5 @@ export function studentTabbar(active){
  return `<nav class="rz-mobile-nav" aria-label="التنقل السريع">${tabs.map(([id,ico,label])=>`<a href="#/${id}" class="${current===id?"is-active":""}" ${current===id?'aria-current="page"':""}>${icon(ico)}<span>${label}</span></a>`).join("")}</nav>`;
 }
 export function studentFrame(content,active){
- return `<div class="rz-student-app">${studentHeader()}<div class="rz-workspace">${studentSidebar(active)}<main id="main" tabindex="-1" class="rz-main"><div class="rz-main-inner">${content}</div></main></div>${studentTabbar(active)}<button class="rz-mobile-scrim" data-action="student-menu" aria-label="إغلاق القائمة" tabindex="-1"></button></div>`;
+ return `<div class="rz-student-app">${studentHeader()}<div class="rz-workspace">${studentSidebar(active)}<main id="main" tabindex="-1" class="rz-main"><div class="rz-main-inner"><div data-page-slot="student:top"></div><div data-page-slot="${active}:top"></div>${content}<div data-page-slot="${active}:bottom"></div><div data-page-slot="student:bottom"></div></div></main></div>${studentTabbar(active)}<button class="rz-mobile-scrim" data-action="student-menu" aria-label="إغلاق القائمة" tabindex="-1"></button></div>`;
 }
