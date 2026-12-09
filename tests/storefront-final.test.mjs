@@ -230,10 +230,11 @@ test("normal storefront editor saves titles, visibility, order, featured cards, 
       i++
     )
       await setImmediate();
-    assert(root.innerHTML.includes("قسم مستقل"));
+    assert(root.innerHTML.includes("أقسام جديدة من تصميمك"));
+    assert(root.innerHTML.includes("data-add-store-section"));
     const button = { disabled: false };
     await events.submit({
-      target: { id: "store-content-form", querySelector: () => button },
+      target: { id: "store-content-form", querySelector: () => button, querySelectorAll: () => [] },
       preventDefault() {},
     });
     assert.equal(
