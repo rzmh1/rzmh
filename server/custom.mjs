@@ -4,7 +4,7 @@ import { fail, cleanText } from "./security.mjs";
 export const PAGE_PLACEMENTS = Object.freeze({
   home: ["top", "hero", "exams", "catalog", "features", "pricing", "faq", "bottom"],
   student: ["top", "bottom"],
-  dashboard: ["top", "hero", "today", "extras", "upcoming", "bottom"],
+  dashboard: ["top", "hero", "today", "extras", "upcoming", "timer", "courses", "accuracy", "bottom"],
   choose: ["top", "bottom"],
   sections: ["top", "bottom"],
   section: ["top", "bottom"],
