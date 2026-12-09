@@ -99,7 +99,7 @@ export function frame(code) {
 export function saveCode(store, user, b, status = "draft") {
   const code = codeInput(b), id = randomUUID(), createdAt = new Date().toISOString();
   if (code.page && b.page === undefined) {
-    const existing = store.db.prepare("SELECT title,sort_order,visible FROM page_blocks WHERE id=? AND deleted_at IS NULL").get(code.blockId);
+    const existing = store.db.prepare("SELECT title,sort_order,visible FROM page_blocks WHERE id=?").get(code.blockId);
     if (existing) {
       code.title = existing.title;
       code.order = existing.sort_order;
@@ -128,8 +128,8 @@ export function saveCode(store, user, b, status = "draft") {
     } else if (!existing) {
       store.db.prepare(
         `INSERT INTO page_blocks(id,page,slot,title,sort_order,visible,scope,created_by,created_at,updated_at,deleted_at)
-         VALUES(?,?,?,?,?,0,?,?,?,?,NULL)`,
-      ).run(code.blockId,code.page,code.placement,code.title,code.order,code.scope,user.id,createdAt,createdAt);
+         VALUES(?,?,?,?,?,?,?,?,?,?,NULL)`,
+      ).run(code.blockId,code.page,code.placement,code.title,code.order,code.visible?1:0,code.scope,user.id,createdAt,createdAt);
     }
   } else if (status === "published") {
     store.db.prepare(
