@@ -32,9 +32,10 @@ const placements = {
   dashboard: [["top","بداية لوحة الطالب"],["hero","بعد بطاقة الترحيب والاختبار القادم"],["today","بعد مهام اليوم"],["extras","بعد المهام الإضافية"],["upcoming","بعد الأيام القادمة"],["timer","بعد مؤقت المذاكرة"],["courses","بعد دوراتي"],["accuracy","بعد دقة الإجابات"],["bottom","نهاية لوحة الطالب"]],
 };
 const pageLabel = value => pages.find(x=>x[0]===value)?.[1] || value;
-const slotLabel = (page,slot) => (placements[page] || [["top","بداية الصفحة"],["bottom","نهاية الصفحة"]]).find(x=>x[0]===slot)?.[1] || slot;
+let customHomeSections=[];
+const slotLabel = (page,slot) => customHomeSections.find(x=>x.id===slot)?.title || (placements[page] || [["top","بداية الصفحة"],["bottom","نهاية الصفحة"]]).find(x=>x[0]===slot)?.[1] || slot;
 const pageOptions = () => pages.map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join("");
-const slotOptions = page => (placements[page] || [["top","بداية الصفحة"],["bottom","نهاية الصفحة"]]).map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join("");
+const slotOptions = page => [...(placements[page] || [["top","بداية الصفحة"],["bottom","نهاية الصفحة"]]), ...(page==="home"?customHomeSections.map(x=>[x.id,"بعد القسم: "+x.title]):[])].map(([id,label])=>'<option value="'+e(id)+'">'+e(label)+'</option>').join("");
 const field = (name,label,value,type="text",extra="") => '<label class="field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+e(value??"")+'" '+extra+'></label>';
 
 export function mountPageBuilderAdmin(root, toast) {
@@ -84,9 +85,16 @@ export function mountPageBuilderAdmin(root, toast) {
     }).join(""):'<tr><td colspan="5">لا توجد إصدارات محفوظة بعد.</td></tr>';
   };
   const loadList=async()=>{
-    const data=await api("/api/admin/page-blocks");
+    const [data,content]=await Promise.all([api("/api/admin/page-blocks"),api("/api/admin/content")]);
     blocks=data.blocks||[];
     versions=data.versions||[];
+    customHomeSections=content.storefront?.customSections||[];
+    const page=root.querySelector('[name="page"]'),placement=root.querySelector('[name="placement"]');
+    if(page?.value==="home"&&placement){
+      const current=placement.value;
+      placement.innerHTML=slotOptions("home");
+      placement.value=[...placement.options].some(o=>o.value===current)?current:"bottom";
+    }
     renderList();
     renderHistory();
   };
