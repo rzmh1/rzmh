@@ -27,9 +27,9 @@ const pages = [
   ["about", "من نحن"],
 ];
 const placements = {
-  home: [["top","بداية الصفحة"],["hero","بعد الواجهة الترحيبية"],["exams","بعد قسم الاختبارات"],["catalog","بعد الدورات"],["features","بعد المميزات"],["pricing","بعد الأسعار"],["faq","بعد الأسئلة الشائعة"],["bottom","نهاية الصفحة"]],
-  student: [["top","بداية مساحة الطالب"],["bottom","نهاية مساحة الطالب"]],
-  dashboard: [["top","بداية لوحة الطالب"],["hero","بعد بطاقة الترحيب والاختبار القادم"],["today","بعد مهام اليوم"],["extras","بعد المهام الإضافية"],["upcoming","بعد الأيام القادمة"],["timer","بعد مؤقت المذاكرة"],["courses","بعد دوراتي"],["accuracy","بعد دقة الإجابات"],["bottom","نهاية لوحة الطالب"]],
+  home: [["shell","تخصيص الواجهة كاملة (CSS)"],["top","بداية الصفحة"],["hero","بعد الواجهة الترحيبية"],["exams","بعد قسم الاختبارات"],["catalog","بعد الدورات"],["features","بعد المميزات"],["pricing","بعد الأسعار"],["faq","بعد الأسئلة الشائعة"],["bottom","نهاية الصفحة"]],
+  student: [["shell","تخصيص مساحة الطالب كاملة (CSS)"],["top","بداية مساحة الطالب"],["bottom","نهاية مساحة الطالب"]],
+  dashboard: [["shell","تخصيص لوحة الطالب كاملة (CSS)"],["top","بداية لوحة الطالب"],["hero","بعد بطاقة الترحيب والاختبار القادم"],["today","بعد مهام اليوم"],["extras","بعد المهام الإضافية"],["upcoming","بعد الأيام القادمة"],["timer","بعد مؤقت المذاكرة"],["courses","بعد دوراتي"],["accuracy","بعد دقة الإجابات"],["bottom","نهاية لوحة الطالب"]],
 };
 const pageLabel = value => pages.find(x=>x[0]===value)?.[1] || value;
 let customHomeSections=[];
@@ -201,7 +201,7 @@ export function mountPageBuilderAdmin(root, toast) {
   };
   const render=()=>{
     root.innerHTML='<div class="admin-bar"><div><h2>محرر الصفحات والأقسام</h2><p class="muted">أضف أقسامًا إلى الواجهة الرئيسية أو مساحة الطالب أو أي صفحة محددة، وتحكم في ترتيبها وظهورها.</p></div><span class="badge badge-purple">Page Builder</span></div>'+
-      notice("كل قسم مخصص يعمل داخل إطار معزول. HTML وCSS وJavaScript لا تصل إلى جلسات الطلاب أو بيانات الحسابات أو شبكة المنصة. استخدم عناصر المنصة الأصلية لإدارة المحتوى والروابط الحساسة.", "lock")+
+      notice("يمكنك إضافة HTML كقسم جديد، أو ترك HTML فارغًا وكتابة CSS لتعديل الموضع الذي اخترته فقط. تنسيق CSS الأساسي يُحصر في القسم المستهدف، بينما HTML وJavaScript يعملان داخل إطار معزول لا يصل إلى جلسات الطلاب أو بيانات الحسابات أو شبكة المنصة.", "lock")+
       '<div class="page-builder-layout"><section class="panel page-builder-editor-panel"><div class="admin-bar"><h3>محرر القسم</h3><span id="page-builder-current" class="badge">قسم جديد</span></div>'+
       '<form id="page-builder-form"><div class="form-grid">'+
       '<label class="field"><span>أين تريد الإضافة؟</span><select name="page">'+pageOptions()+'</select></label>'+
