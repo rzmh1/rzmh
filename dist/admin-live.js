@@ -1,3 +1,4 @@
+import { mountPageBuilderAdmin } from "./page-builder-admin.js";
 import { dailyAdminMarkup, dailyAdminClick } from "./daily-admin.js";
 import { api, account } from "./api.js";
 import { db, escape as e, money, reloadContent, saveDb } from "./data.js";
@@ -24,6 +25,7 @@ export function mountAdminLive(tab, toast, render) {
   const aiDraftStorageKey = "ruzmah-admin-ai-draft:" + (account.user?.id || "owner");
   const target = document.querySelector("#live-admin-root");
   if (!target) return () => {};
+  if (tab === "page-builder") return mountPageBuilderAdmin(target, toast);
   const error = (err) => {
     if (!disposed) toast(err.message);
   };
