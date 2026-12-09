@@ -41,6 +41,7 @@ export function openDatabase(cfg) {
  CREATE TABLE IF NOT EXISTS custom_versions(id TEXT PRIMARY KEY,scope TEXT NOT NULL,html TEXT NOT NULL,css TEXT NOT NULL,js TEXT NOT NULL,height INTEGER NOT NULL,status TEXT NOT NULL,created_by TEXT,created_at TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS custom_active(scope TEXT PRIMARY KEY,version_id TEXT REFERENCES custom_versions(id));
  CREATE TABLE IF NOT EXISTS custom_previews(token TEXT PRIMARY KEY,json TEXT NOT NULL,expires INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS page_blocks(id TEXT PRIMARY KEY,page TEXT NOT NULL,slot TEXT NOT NULL,title TEXT NOT NULL,sort_order INTEGER NOT NULL DEFAULT 100,visible INTEGER NOT NULL DEFAULT 1,scope TEXT NOT NULL UNIQUE,created_by TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,deleted_at TEXT);
  CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,actor TEXT,action TEXT NOT NULL,target TEXT,detail TEXT,created_at TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS rate_limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS rate_limits_expires ON rate_limits(expires);

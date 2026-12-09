@@ -96,15 +96,23 @@ const faq = [
 ];
 export function storeConfig(data) {
   const value = data.storefront || {};
+  const customSections = (value.customSections || []).map((s, i) => ({
+    ...s,
+    custom: true,
+    visible: s.visible !== false,
+    order: Number(s.order) || storeSections.length + i + 1,
+  }));
   return {
-    sections: storeSections
-      .map((s, i) => ({
+    sections: [
+      ...storeSections.map((s, i) => ({
         ...s,
         visible: !s.hiddenByDefault,
         order: i + 1,
         ...(value.sections || []).find((v) => v.id === s.id),
-      }))
-      .sort((a, b) => a.order - b.order),
+      })),
+      ...customSections,
+    ].sort((a, b) => a.order - b.order),
+    customSections,
     featuredCourseIds: value.featuredCourseIds || [],
     featuredInstructorIds: value.featuredInstructorIds || [],
     foundation:

@@ -28,7 +28,7 @@ import {
 import { checkout, handleStripeWebhook, testPayment } from "./payments.mjs";
 import { testAI, tutor, generateQuestionsFromPdf } from "./ai.mjs";
 import { storageService } from "./storage.mjs";
-import { frame, codeInput, saveCode } from "./custom.mjs";
+import { frame, codeInput, saveCode, parsePageBlockScope } from "./custom.mjs";
 import { sendEmail, sendBatchEmails, verificationMessage, resetMessage } from "./email.mjs";
 const staticRoot = fileURLToPath(new URL("../dist/", import.meta.url));
 const safeUser = (u) =>
@@ -988,11 +988,16 @@ export function createApp(cfg = config()) {
       }
       if (path === "/api/custom" && method === "GET")
         return send(
-          db
-            .prepare(
-              "SELECT a.scope,v.id,v.height FROM custom_active a JOIN custom_versions v ON v.id=a.version_id",
-            )
-            .all(),
+          db.prepare(
+            `SELECT a.scope,v.id,v.height,v.css,
+                    CASE WHEN length(v.html)>0 OR length(v.js)>0 THEN 1 ELSE 0 END AS hasFrame,
+                    p.id AS blockId,p.page,p.slot AS placement,p.title,p.sort_order AS sortOrder
+             FROM custom_active a
+             JOIN custom_versions v ON v.id=a.version_id
+             LEFT JOIN page_blocks p ON p.scope=a.scope
+             WHERE p.id IS NULL OR (p.visible=1 AND p.deleted_at IS NULL)
+             ORDER BY COALESCE(p.sort_order,999),v.created_at`,
+          ).all(),
         );
       if (path === "/api/admin/content" && method === "GET")
         return send(store.getContent());
@@ -1365,6 +1370,66 @@ export function createApp(cfg = config()) {
             )
             .all(),
         );
+      if (path === "/api/admin/page-blocks" && method === "GET") {
+        const blocks = db.prepare(
+          `SELECT p.*,a.version_id AS activeVersionId,
+            (SELECT v.id FROM custom_versions v WHERE v.scope LIKE 'pageblock:' || p.id || ':%' ORDER BY v.created_at DESC LIMIT 1) AS latestVersionId,
+            (SELECT v.status FROM custom_versions v WHERE v.scope LIKE 'pageblock:' || p.id || ':%' ORDER BY v.created_at DESC LIMIT 1) AS latestStatus
+           FROM page_blocks p
+           LEFT JOIN custom_active a ON a.scope=p.scope
+           WHERE p.deleted_at IS NULL
+           ORDER BY p.page,p.slot,p.sort_order,p.created_at`,
+        ).all();
+        const versions = db.prepare(
+          "SELECT id,scope,status,created_at FROM custom_versions WHERE scope LIKE 'pageblock:%' ORDER BY created_at DESC LIMIT 100",
+        ).all().map(v => ({ ...v, ...(parsePageBlockScope(v.scope) || {}) }));
+        return send({ blocks, versions });
+      }
+      if (path === "/api/admin/page-blocks" && method === "POST") {
+        const b = await jsonBody(req, 400000);
+        return send(saveCode(store, user, b, b.publish === true ? "published" : "draft"));
+      }
+      const pageBlockMatch = /^\/api\/admin\/page-blocks\/([\w-]+)$/.exec(path);
+      if (pageBlockMatch && method === "GET") {
+        const block = db.prepare("SELECT * FROM page_blocks WHERE id=? AND deleted_at IS NULL").get(pageBlockMatch[1]);
+        if (!block) fail(404, "القسم غير موجود");
+        const version = db.prepare("SELECT * FROM custom_versions WHERE scope LIKE ? ORDER BY created_at DESC LIMIT 1").get("pageblock:" + block.id + ":%");
+        if (!version) return send({ ...block, blockId: block.id, page: block.page, placement: block.slot });
+        const parsed = parsePageBlockScope(version.scope) || {};
+        return send({
+          ...block,
+          blockId: block.id,
+          page: parsed.page || block.page,
+          placement: parsed.placement || block.slot,
+          versionId: version.id,
+          html: version.html,
+          css: version.css,
+          js: version.js,
+          height: version.height,
+          status: version.status,
+        });
+      }
+      if (pageBlockMatch && method === "PATCH") {
+        const b = await jsonBody(req, 2000);
+        const block = db.prepare("SELECT id FROM page_blocks WHERE id=? AND deleted_at IS NULL").get(pageBlockMatch[1]);
+        if (!block) fail(404, "القسم غير موجود");
+        const title = b.title === undefined ? null : cleanText(b.title, 100);
+        const order = b.order === undefined ? null : Math.max(0, Math.min(1000, Math.round(Number(b.order) || 0)));
+        const visible = b.visible === undefined ? null : (typeof b.visible === "boolean" ? (b.visible ? 1 : 0) : fail(400, "حالة الظهور غير صالحة"));
+        db.prepare(
+          "UPDATE page_blocks SET title=coalesce(?,title),sort_order=coalesce(?,sort_order),visible=coalesce(?,visible),updated_at=? WHERE id=?",
+        ).run(title,order,visible,now(),block.id);
+        store.audit(user.id, "page-block.update", block.id, { title, order, visible });
+        return send({ ok: true });
+      }
+      if (pageBlockMatch && method === "DELETE") {
+        const result = db.prepare(
+          "UPDATE page_blocks SET deleted_at=?,visible=0,updated_at=? WHERE id=? AND deleted_at IS NULL",
+        ).run(now(),now(),pageBlockMatch[1]);
+        if (!result.changes) fail(404, "القسم غير موجود");
+        store.audit(user.id, "page-block.delete", pageBlockMatch[1]);
+        return send({ ok: true });
+      }
       if (path === "/api/admin/custom" && method === "GET")
         return send({
           versions: db

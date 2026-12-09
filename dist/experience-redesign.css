@@ -314,3 +314,20 @@
     transition:none!important;
   }
 }
+
+
+/* Admin page builder: responsive editor, target controls and block management. */
+.page-builder-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:18px;align-items:start}
+.page-builder-editor-panel,.page-builder-list-panel{min-width:0}
+.page-builder-editor-panel .code-editor{min-height:260px;border:1px solid var(--rz-line);border-radius:12px;overflow:hidden}
+.page-builder-editor-panel .editor-toolbar{margin-top:18px}
+.page-builder-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--rz-line)}
+.page-builder-item:last-child{border-bottom:0}
+.page-builder-item-main{display:grid;gap:4px;min-width:0}
+.page-builder-item-main strong{overflow-wrap:anywhere}
+.page-builder-item-main span,.page-builder-item-main small{color:var(--muted);font-size:.82rem;line-height:1.6}
+.page-builder-item-actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;flex:none}
+.page-builder-item-actions .btn{min-height:34px;padding:5px 9px}
+#page-builder-preview{display:block;width:100%;border:1px solid var(--rz-line);border-radius:12px;background:#fff;margin-top:12px}
+#page-builder-status{min-height:24px}
+@media(max-width:900px){.page-builder-layout{grid-template-columns:1fr}.page-builder-item{align-items:flex-start;flex-direction:column}.page-builder-item-actions{justify-content:flex-start}}

@@ -1602,3 +1602,8 @@
     transition: none;
   }
 }
+
+
+.storefront-custom-section{padding-block:clamp(38px,6vw,76px);border-top:1px solid var(--rz-line,#e8e6f0);background:var(--rz-paper,#fff)}
+.storefront-custom-section .storefront-custom-content{max-width:850px;margin:24px auto 0;line-height:2;color:var(--muted,#716c80);white-space:normal}
+.storefront-custom-section .section-heading{margin-bottom:18px}

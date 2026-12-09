@@ -37,7 +37,7 @@ export function platformHome() {
     pricing: () => `<div class="storefront">${subscriptionSection()}</div>`,
   };
   return `<div class="rz-home rz-journey-home">
-    <section class="container rz-design-hero"><div class="rz-design-copy">
+    <div data-page-slot="home:top"></div><section class="container rz-design-hero" data-page-slot="home:hero"><div class="rz-design-copy">
       <h1>استعد للقدرات والتحصيلي</h1>
       <p>ابدأ بدرس مجاني، ثم اختر المسار اللي يناسب اختبارك.</p>
       <div class="hero-actions">${btn(sample ? "جرّب درسًا مجانيًا" : "تصفّح الدورات", samplePath)}
@@ -49,7 +49,8 @@ export function platformHome() {
       <div><span>معاينة مجانية</span><strong>${e(sample.lesson.title)}</strong><small>${e(sample.course.subject || sample.course.title)}</small></div>
       ${icon("arrow")}</a>` : ""}
     </section>
-    ${config.sections.filter(c => c.visible).map(c => sectionsMarkup[c.id] ? sectionsMarkup[c.id](c) : storefrontSection(c)).join("")}
+    ${config.sections.filter(c => c.visible).map(c => `<div data-page-slot="home:${e(c.id)}">${sectionsMarkup[c.id] ? sectionsMarkup[c.id](c) : storefrontSection(c)}</div>`).join("")}
     ${config.sections.some(c => c.id === "pricing" && c.visible) ? "" : `<div class="container">${paymentNotice()}</div>`}
+    <div data-page-slot="home:bottom"></div>
   </div>`;
 }

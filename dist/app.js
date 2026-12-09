@@ -960,19 +960,44 @@ try {
     `<main class="container page-content">${empty("تعذر الاتصال بخادم رُزمة.", "هذه النسخة تحتاج تشغيل الخادم. افتحها عبر npm start أو الاستضافة المهيأة. " + e(err.message), "error")}</main>` +
     footer();
 }
+function scopedPageBlockCss(css, scope) {
+  const source = String(css || "").replace(/\/\*[\s\S]*?\*\//g, "");
+  if (!source.trim() || /@import|url\s*\(|expression\s*\(|javascript:|behavior\s*:|-moz-binding|@font-face|@keyframes|@media|@supports|@container/i.test(source))
+    return "";
+  const rules = [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  if (!rules.length) return "";
+  let output = "";
+  for (const rule of rules) {
+    const prelude = rule[1].trim();
+    if (!prelude || prelude.startsWith("@")) return "";
+    const selectors = prelude.split(",").map(value => value.trim()).filter(Boolean);
+    if (!selectors.length) continue;
+    const scoped = selectors.flatMap(selector => {
+      if (/^(?:html|body|:root)(?:$|\s|[.#:>+~])/.test(selector))
+        return [scope + selector.replace(/^(?:html|body|:root)/, "")];
+      return [scope + selector, scope + " " + selector];
+    });
+    output += scoped.join(",") + "{" + rule[2] + "}\n";
+  }
+  return output;
+}
+
 async function mountCustom(page) {
-  if (["admin", "login", "signup"].includes(page)) return;
+  if (["admin", "login", "signup", "admin-login"].includes(page)) return;
+  document.querySelectorAll("style[data-page-block-style]").forEach(style => style.remove());
   try {
     const versions = await api("/api/custom");
     if ((route()[0] || "home") !== page) return;
-    const matches = versions.filter(
-      (v) =>
-        v.scope === "all" ||
-        v.scope === page ||
-        (v.scope === "internal" && page !== "home"),
-    );
     const main = document.querySelector("#main");
-    for (const v of matches) {
+    if (!main) return;
+    const blocks = versions
+      .filter(v => v.page === page || (v.page === "student" && inStudentSpace(page)))
+      .sort((a,b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    const legacy = versions.filter(v => !v.page && (
+      v.scope === "all" || v.scope === page || (v.scope === "internal" && page !== "home")
+    ));
+    for (const v of legacy) {
+      if (main.querySelector('[data-legacy-custom="' + v.id + '"]')) continue;
       const frame = document.createElement("iframe");
       frame.src = "/custom/published/" + v.id;
       frame.sandbox = "allow-scripts";
@@ -980,7 +1005,63 @@ async function mountCustom(page) {
       frame.className = "custom-frame";
       frame.height = v.height;
       frame.referrerPolicy = "no-referrer";
+      frame.dataset.legacyCustom = v.id;
       main.append(frame);
+    }
+    const mounted = new Set();
+    const placeBlocks = () => {
+      for (const v of blocks) {
+        if (mounted.has(v.id) || main.querySelector('[data-page-block="' + v.blockId + '"]')) {
+          mounted.add(v.id);
+          continue;
+        }
+        const placement = v.placement || "bottom";
+        const slotName = (v.page || page) + ":" + placement;
+        let marker;
+        if (placement === "shell")
+          marker = v.page === "home" ? main.querySelector(".rz-home") : main.closest(".rz-student-app");
+        else
+          marker = main.querySelector('[data-page-slot="' + slotName + '"]');
+        if (!marker && placement === "top") marker = main.firstElementChild;
+        if (!marker && placement === "bottom") marker = main.lastElementChild;
+        if (!marker) continue;
+        const scopeSelector = placement === "shell"
+          ? (v.page === "home" ? ".rz-home" : ".rz-student-app")
+          : '[data-page-slot="' + slotName + '"]';
+        const scopedCss = scopedPageBlockCss(v.css, scopeSelector);
+        if (scopedCss) {
+          const style = document.createElement("style");
+          style.dataset.pageBlockStyle = v.blockId;
+          style.textContent = scopedCss;
+          document.head.append(style);
+        }
+        if (v.hasFrame) {
+          const frame = document.createElement("iframe");
+          frame.src = "/custom/published/" + v.id;
+          frame.sandbox = "allow-scripts";
+          frame.title = v.title || "قسم مخصص من رُزمة";
+          frame.className = "custom-frame rz-page-block";
+          frame.height = v.height;
+          frame.loading = "lazy";
+          frame.referrerPolicy = "no-referrer";
+          frame.dataset.pageBlock = v.blockId;
+          frame.style.cssText = "display:block;width:100%;max-width:1320px;border:0;margin:16px auto;";
+          if (placement === "shell") main.append(frame);
+          else if (placement === "top") marker.insertAdjacentElement("afterend", frame);
+          else if (placement === "bottom") marker.insertAdjacentElement("beforebegin", frame);
+          else marker.insertAdjacentElement("afterend", frame);
+        }
+        mounted.add(v.id);
+      }
+    };
+    placeBlocks();
+    if (mounted.size < blocks.length) {
+      const observer = new MutationObserver(() => {
+        placeBlocks();
+        if (mounted.size >= blocks.length) observer.disconnect();
+      });
+      observer.observe(main, { childList: true, subtree: true });
+      setTimeout(() => observer.disconnect(), 10000);
     }
   } catch {}
 }
