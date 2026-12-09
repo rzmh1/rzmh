@@ -228,6 +228,7 @@ for (const mobile of [false,true]) {
    await login(page,app,'student@example.test');
    await page.goto(app.url+'/#/bank');
    await expect(page.locator('.question-card').first()).toBeVisible();
+   await page.locator('.question-card').first().scrollIntoViewIfNeeded();
    await page.locator('.smart-launcher').click();
    await expect(page.locator('[data-smart-mode]')).toHaveCount(5);
    await page.locator('[data-smart-mode=pen]').click();
