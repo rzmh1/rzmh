@@ -1046,7 +1046,8 @@ async function mountCustom(page) {
           frame.referrerPolicy = "no-referrer";
           frame.dataset.pageBlock = v.blockId;
           frame.style.cssText = "display:block;width:100%;max-width:1320px;border:0;margin:16px auto;";
-          if (placement === "top") marker.insertAdjacentElement("afterend", frame);
+          if (placement === "shell") main.append(frame);
+          else if (placement === "top") marker.insertAdjacentElement("afterend", frame);
           else if (placement === "bottom") marker.insertAdjacentElement("beforebegin", frame);
           else marker.insertAdjacentElement("afterend", frame);
         }
