@@ -67,7 +67,7 @@ test("question bank presents real visible subjects as category cards and deep-li
     assert.ok(html.includes("practice-category-all"));
     assert.ok(html.includes("الجبر"));
     assert.ok(html.includes("الهندسة"));
-    assert.ok(html.includes('href="#/bank?section=qudrat&subject='));
+    assert.ok(html.includes('href="#/bank?section=qudrat&amp;subject='));
     assert.ok(html.includes("rz-question-paper"));
   } finally {
     restoreDb(original);
