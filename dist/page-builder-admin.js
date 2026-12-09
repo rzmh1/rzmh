@@ -63,7 +63,7 @@ export function mountPageBuilderAdmin(root, toast) {
       if(value[key]!==undefined && form.elements[key]) form.elements[key].value=value[key];
     form.elements.placement.innerHTML=slotOptions(form.elements.page.value);
     form.elements.placement.value=value.placement||"bottom";
-    form.elements.visible.checked=value.visible!==false;
+    form.elements.visible.checked=value.visible===undefined?true:Boolean(value.visible);
     for(const [lang,editor] of Object.entries(editors)) editor.set(value[lang]||"");
     root.querySelector("#page-builder-current").textContent=currentId?"تعديل قسم محفوظ":"قسم جديد";
     void preview();
