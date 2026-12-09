@@ -345,6 +345,8 @@ export function storefrontSection(c) {
     start: startSection,
     faq: (c) =>
       `<section class="storefront-faq" id="faq"><div class="container">${heading(c)}<div class="storefront-faq-list">${config.faq.map(([q, a]) => `<details><summary>${e(q)}${icon("plus")}</summary><p>${e(a)}</p></details>`).join("")}</div></div></section>`,
+    custom: (c) =>
+      `<section class="storefront-custom-section" id="${e(c.id)}"><div class="container">${heading(c)}${c.content ? `<div class="storefront-custom-content">${e(c.content).replace(/\n/g, "<br>")}</div>` : ""}</div></section>`,
   };
   return c.custom ? parts.custom(c) : parts[c.id]?.(c) || "";
 }
