@@ -88,8 +88,8 @@ export function codeInput(b) {
 
 export function frame(code) {
   const nonce = randomBytes(20).toString("base64");
-  const safeScript = code.js.replace(/<\\/script/gi, "<\\\\/script"),
-    safeStyle = code.css.replace(/<\\/style/gi, "<\\\\/style");
+  const safeScript = code.js.replace(/<\/script/gi, "<\\/script"),
+    safeStyle = code.css.replace(/<\/style/gi, "<\\/style");
   return {
     csp: `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src data:; media-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; sandbox allow-scripts`,
     html: `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Tahoma,sans-serif;color:#27213d;padding:20px;margin:0}*{box-sizing:border-box}${safeStyle}</style></head><body>${code.html}<script nonce="${nonce}">${safeScript}</script></body></html>`,
