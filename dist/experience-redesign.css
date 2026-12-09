@@ -273,6 +273,8 @@
 .rz-admin-search input:focus-visible { border-color:#d9c8ee; box-shadow:0 0 0 3px #d9c8ee25; }
 .rz-admin-nav-group[hidden],.rz-admin-nav-group button[hidden] { display:none!important; }
 
+.smart-selecting { touch-action: none; }
+
 /* Floating pen remains visible while a quiz is in progress. */
 .smart-launcher { background:#f4c744; color:#29233a; border:1px solid #d9ad2f; }
 .smart-launcher:hover { background:#ffda65; }
