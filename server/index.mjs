@@ -989,8 +989,9 @@ export function createApp(cfg = config()) {
       if (path === "/api/custom" && method === "GET")
         return send(
           db.prepare(
-            `SELECT a.scope,v.id,v.height,p.id AS blockId,p.page,p.slot AS placement,
-                    p.title,p.sort_order AS sortOrder
+            `SELECT a.scope,v.id,v.height,v.css,
+                    CASE WHEN length(v.html)>0 OR length(v.js)>0 THEN 1 ELSE 0 END AS hasFrame,
+                    p.id AS blockId,p.page,p.slot AS placement,p.title,p.sort_order AS sortOrder
              FROM custom_active a
              JOIN custom_versions v ON v.id=a.version_id
              LEFT JOIN page_blocks p ON p.scope=a.scope
