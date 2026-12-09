@@ -961,18 +961,20 @@ try {
     footer();
 }
 async function mountCustom(page) {
-  if (["admin", "login", "signup"].includes(page)) return;
+  if (["admin", "login", "signup", "admin-login"].includes(page)) return;
   try {
     const versions = await api("/api/custom");
     if ((route()[0] || "home") !== page) return;
-    const matches = versions.filter(
-      (v) =>
-        v.scope === "all" ||
-        v.scope === page ||
-        (v.scope === "internal" && page !== "home"),
-    );
     const main = document.querySelector("#main");
-    for (const v of matches) {
+    if (!main) return;
+    const blocks = versions
+      .filter(v => v.page === page || (v.page === "student" && inStudentSpace(page)))
+      .sort((a,b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    const legacy = versions.filter(v => !v.page && (
+      v.scope === "all" || v.scope === page || (v.scope === "internal" && page !== "home")
+    ));
+    for (const v of legacy) {
+      if (main.querySelector('[data-legacy-custom="' + v.id + '"]')) continue;
       const frame = document.createElement("iframe");
       frame.src = "/custom/published/" + v.id;
       frame.sandbox = "allow-scripts";
@@ -980,7 +982,46 @@ async function mountCustom(page) {
       frame.className = "custom-frame";
       frame.height = v.height;
       frame.referrerPolicy = "no-referrer";
+      frame.dataset.legacyCustom = v.id;
       main.append(frame);
+    }
+    const mounted = new Set();
+    const placeBlocks = () => {
+      for (const v of blocks) {
+        if (mounted.has(v.id) || main.querySelector('[data-page-block="' + v.blockId + '"]')) {
+          mounted.add(v.id);
+          continue;
+        }
+        const placement = v.placement || "bottom";
+        const slotName = (v.page || page) + ":" + placement;
+        let marker = main.querySelector('[data-page-slot="' + slotName + '"]');
+        if (!marker && placement === "top") marker = main.firstElementChild;
+        if (!marker && placement === "bottom") marker = main.lastElementChild;
+        if (!marker) continue;
+        const frame = document.createElement("iframe");
+        frame.src = "/custom/published/" + v.id;
+        frame.sandbox = "allow-scripts";
+        frame.title = v.title || "قسم مخصص من رُزمة";
+        frame.className = "custom-frame rz-page-block";
+        frame.height = v.height;
+        frame.loading = "lazy";
+        frame.referrerPolicy = "no-referrer";
+        frame.dataset.pageBlock = v.blockId;
+        frame.style.cssText = "display:block;width:100%;max-width:1320px;border:0;margin:16px auto;";
+        if (placement === "top") marker.insertAdjacentElement("afterend", frame);
+        else if (placement === "bottom") marker.insertAdjacentElement("beforebegin", frame);
+        else marker.insertAdjacentElement("afterend", frame);
+        mounted.add(v.id);
+      }
+    };
+    placeBlocks();
+    if (mounted.size < blocks.length) {
+      const observer = new MutationObserver(() => {
+        placeBlocks();
+        if (mounted.size >= blocks.length) observer.disconnect();
+      });
+      observer.observe(main, { childList: true, subtree: true });
+      setTimeout(() => observer.disconnect(), 10000);
     }
   } catch {}
 }
