@@ -64,7 +64,17 @@ export function codeInput(b) {
     };
   } else {
     scope = cleanText(b.scope || "home", 60);
-    if (!LEGACY_SCOPES.has(scope)) fail(400, "نطاق التخصيص غير صالح");
+    const parsed = parsePageBlockScope(scope);
+    if (parsed) {
+      pageBlock = {
+        ...parsed,
+        title: cleanText(b.title || "قسم مخصص", 100),
+        order: Math.max(0, Math.min(1000, Math.round(Number(b.order) || 100))),
+        visible: b.visible !== false,
+      };
+    } else if (!LEGACY_SCOPES.has(scope)) {
+      fail(400, "نطاق التخصيص غير صالح");
+    }
   }
   return {
     scope,
