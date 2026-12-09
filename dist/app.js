@@ -961,10 +961,10 @@ try {
     footer();
 }
 function scopedPageBlockCss(css, scope) {
-  const source = String(css || "").replace(/\\/\\*[\\s\\S]*?\\*\\//g, "");
-  if (!source.trim() || /@import|url\\s*\\(|expression\\s*\\(|javascript:|behavior\\s*:|-moz-binding|@font-face|@keyframes|@media|@supports|@container/i.test(source))
+  const source = String(css || "").replace(/\/\*[\s\S]*?\*\//g, "");
+  if (!source.trim() || /@import|url\s*\(|expression\s*\(|javascript:|behavior\s*:|-moz-binding|@font-face|@keyframes|@media|@supports|@container/i.test(source))
     return "";
-  const rules = [...source.matchAll(/([^{}]+)\\{([^{}]*)\\}/g)];
+  const rules = [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
   if (!rules.length) return "";
   let output = "";
   for (const rule of rules) {
@@ -973,11 +973,11 @@ function scopedPageBlockCss(css, scope) {
     const selectors = prelude.split(",").map(value => value.trim()).filter(Boolean);
     if (!selectors.length) continue;
     const scoped = selectors.flatMap(selector => {
-      if (/^(?:html|body|:root)(?:$|[\\s.#:[>+~])/.test(selector))
+      if (/^(?:html|body|:root)(?:$|[\s.#:[>+~])/.test(selector))
         return [scope + selector.replace(/^(?:html|body|:root)/, "")];
       return [scope + selector, scope + " " + selector];
     });
-    output += scoped.join(",") + "{" + rule[2] + "}\\n";
+    output += scoped.join(",") + "{" + rule[2] + "}\n";
   }
   return output;
 }
