@@ -98,6 +98,14 @@ export function frame(code) {
 
 export function saveCode(store, user, b, status = "draft") {
   const code = codeInput(b), id = randomUUID(), createdAt = new Date().toISOString();
+  if (code.page && b.page === undefined) {
+    const existing = store.db.prepare("SELECT title,sort_order,visible FROM page_blocks WHERE id=? AND deleted_at IS NULL").get(code.blockId);
+    if (existing) {
+      code.title = existing.title;
+      code.order = existing.sort_order;
+      code.visible = Boolean(existing.visible);
+    }
+  }
   store.db
     .prepare("INSERT INTO custom_versions VALUES(?,?,?,?,?,?,?,?,?)")
     .run(id, code.scope, code.html, code.css, code.js, code.height, status, user.id, createdAt);
