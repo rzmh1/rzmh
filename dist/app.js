@@ -427,7 +427,7 @@ export function render(scroll = true) {
   void mountCustom(r);
   if (r === "scratch") cleanups.push(mountDrawing(toast));
   if (r === "notebook" && account.user) cleanups.push(mountNotebook(toast));
-  if (appSpace && ["lesson","bank","tests","results"].includes(r)) cleanups.push(mountSmartPen(toast));
+  if (appSpace && ["lesson","bank","tests","quiz","results"].includes(r)) cleanups.push(mountSmartPen(toast));
   const learningKinds = {
     dashboard: "journey",
     progress: "journey",
@@ -458,10 +458,10 @@ export function render(scroll = true) {
   if (r === "bank" && account.user) {
     const params = new URLSearchParams(location.hash.split("?")[1] || "");
     const selectedTrack = db.tracks?.find((t) => t.id === params.get("track"));
-    if (selectedTrack) {
-      bankFilter.section = selectedTrack.sectionId;
-      bankFilter.subject = selectedTrack.subject;
-    }
+    if (params.has("section")) bankFilter.section = params.get("section") || "all";
+    else if (selectedTrack) bankFilter.section = selectedTrack.sectionId;
+    if (params.has("subject")) bankFilter.subject = params.get("subject") || "all";
+    else if (selectedTrack) bankFilter.subject = selectedTrack.subject;
     bankFilter.topic = params.get("topic") || null;
     bankFilter.question = params.get("question") || null;
     bankFilter.questions =

@@ -228,6 +228,7 @@ for (const mobile of [false,true]) {
    await login(page,app,'student@example.test');
    await page.goto(app.url+'/#/bank');
    await expect(page.locator('.question-card').first()).toBeVisible();
+   await page.locator('.question-card').first().scrollIntoViewIfNeeded();
    await page.locator('.smart-launcher').click();
    await expect(page.locator('[data-smart-mode]')).toHaveCount(5);
    await page.locator('[data-smart-mode=pen]').click();
@@ -251,8 +252,7 @@ for (const mobile of [false,true]) {
    const last=beforeMove.at(-1).points;
    const hit={x:inkBox.x+((last[0].x+last.at(-1).x)/2)*inkBox.width,y:inkBox.y+((last[0].y+last.at(-1).y)/2)*inkBox.height};
    await draw(hit,{x:hit.x+35,y:hit.y+25});
-   const afterMove=await page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()));
-   expect(afterMove.at(-1).points[0]).not.toEqual(beforeMove.at(-1).points[0]);
+   await expect.poll(async()=>page.evaluate(()=>fetch('/api/student/ink?scope=bank').then(r=>r.json()).then(items=>items.at(-1)?.points[0]))).not.toEqual(beforeMove.at(-1).points[0]);
    await page.locator('.smart-launcher').click();await page.locator('[data-smart-mode=crop]').click();await expect(page.locator('.smart-dock')).toBeHidden();
    await draw({...from,y:from.y+110},{x:box.x+Math.min(box.width-25,300),y:from.y+220});
    await expect(page.locator('.smart-crop-actions')).toBeVisible({timeout:15000});

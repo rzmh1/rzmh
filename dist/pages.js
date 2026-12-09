@@ -78,7 +78,7 @@ export function coursePage(id, preview = null) {
 }
 export function questionCard(q, quiz = false) {
   const answered = !quiz && student.answers[q.id] !== undefined;
-  return `<article class="question-card" data-question="${e(q.id)}"><div>${badge(sectionName(q.sectionId))} ${badge(q.subject)} ${badge(q.demo ? "سؤال توضيحي" : "تدريب مصنّف", "badge-purple")}</div><h3>${e(q.text)}</h3><div class="options">${q.options.map((o, i) => `<button class="option ${answered ? (i === q.correct ? "correct" : student.answers[q.id] === i ? "incorrect" : "") : ""}" data-${quiz ? "quiz-answer" : "answer"}="${q.id}" data-choice="${i}" ${answered ? "disabled" : ""}><span>${["أ", "ب", "ج", "د"][i]}</span>${e(o)}</button>`).join("")}</div>${answered ? `<div class="explanation" tabindex="-1"><strong>${student.answers[q.id] === q.correct ? "إجابة موفقة." : "فرصة نفهم فيها أكثر."}</strong><br>${e(q.explanation)}</div><button class="btn btn-ghost btn-sm" data-action="retry" data-id="${q.id}">أعد المحاولة ${icon("undo")}</button>` : ""}</article>`;
+  return `<article class="question-card rz-question-paper" data-question="${e(q.id)}"><div class="question-meta">${badge(sectionName(q.sectionId))} ${badge(q.subject)} ${badge(q.demo ? "سؤال توضيحي" : "تدريب مصنّف", "badge-purple")}</div><h3>${e(q.text)}</h3><div class="options">${q.options.map((o, i) => `<button class="option ${answered ? (i === q.correct ? "correct" : student.answers[q.id] === i ? "incorrect" : "") : ""}" data-${quiz ? "quiz-answer" : "answer"}="${q.id}" data-choice="${i}" ${answered ? "disabled" : ""}><span>${["أ", "ب", "ج", "د"][i]}</span>${e(o)}</button>`).join("")}</div>${answered ? `<div class="explanation" tabindex="-1"><strong>${student.answers[q.id] === q.correct ? "إجابة موفقة." : "فرصة نفهم فيها أكثر."}</strong><br>${e(q.explanation)}</div><button class="btn btn-ghost btn-sm" data-action="retry" data-id="${q.id}">أعد المحاولة ${icon("undo")}</button>` : ""}</article>`;
 }
 export function lessonPage(cid, lid) {
   const c = visibleCourses().find((c) => c.id === cid),
@@ -199,18 +199,57 @@ export function progressPage() {
   );
 }
 export function bankPage() {
+  const questions = visibleQuestions();
+  const categoryMap = new Map();
+  for (const question of questions) {
+    const subject = String(question.subject || "");
+    const key = String(question.sectionId || "all") + ":" + subject;
+    const category = categoryMap.get(key) || {
+      sectionId: question.sectionId || "all",
+      subject: subject || "أسئلة متنوعة",
+      hasSubject: Boolean(subject),
+      count: 0,
+    };
+    category.count += 1;
+    categoryMap.set(key, category);
+  }
+  const categories = [...categoryMap.values()];
+  const categoryCards = categories.map((category) => {
+    const href = "#/bank?section=" + encodeURIComponent(category.sectionId) +
+      (category.hasSubject ? "&subject=" + encodeURIComponent(category.subject) : "");
+    return '<a class="practice-category-card" href="' + e(href) + '">' +
+      '<span>' + e(sectionName(category.sectionId)) + '</span>' +
+      '<strong>' + e(category.subject) + '</strong>' +
+      '<small>' + category.count + ' سؤال</small></a>';
+  }).join("");
+  const allCard = '<a class="practice-category-card practice-category-all" href="#/bank">' +
+    '<span>مكتبة رُزمة</span><strong>كل الأسئلة</strong><small>' + questions.length + ' سؤال</small></a>';
+  const catalog = categories.length
+    ? '<section class="practice-catalog" aria-labelledby="practice-catalog-title">' +
+      '<div class="practice-catalog-head"><div><span class="eyebrow">تدرّب بطريقتك</span>' +
+      '<h2 id="practice-catalog-title">ابدأ من نوع السؤال</h2>' +
+      '<p>اختر المادة أو النوع الذي تريد مراجعته، ثم حل الأسئلة واحصل على شرح بعد المحاولة.</p></div>' +
+      '<span class="practice-total">' + questions.length + ' سؤالًا</span></div>' +
+      '<div class="practice-category-grid">' + allCard + categoryCards + '</div></section>'
+    : "";
+  const sectionOptions = visibleSections()
+    .filter((section) => section.status !== "coming")
+    .map((section) => '<option value="' + e(section.id) + '">' + e(section.title) + '</option>')
+    .join("");
+  const subjectOptions = [...new Set(questions.map((question) => question.subject).filter(Boolean))]
+    .map((subject) => '<option value="' + e(subject) + '">' + e(subject) + '</option>')
+    .join("");
+  const filters = '<div class="filters" aria-label="تصفية الأسئلة">' +
+    '<div class="search-box">' + icon("search") + '<input id="question-search" type="search" aria-label="بحث في الأسئلة" placeholder="ابحث عن فكرة أو سؤال…"></div>' +
+    '<select id="question-section" aria-label="تصفية حسب القسم"><option value="all">كل الأقسام</option>' + sectionOptions + '</select>' +
+    '<select id="question-subject" aria-label="تصفية حسب المادة"><option value="all">كل المواد</option>' + subjectOptions + '</select></div>';
+  const questionList = '<div id="question-list">' +
+    (questions.map((question) => questionCard(question)).join("") ||
+      empty("لا توجد أسئلة بعد", "تُضاف الأسئلة من لوحة الإدارة.")) +
+    '</div>';
   return studentShell(
-    `${pageHeading("الفهم يتقوّى بالتجربة", "سؤال يفتح لك فكرة.", "أسئلة مصنّفة حسب القسم والمادة. تُحفظ الإجابات في حسابك، وتنتقل الأخطاء إلى دفترك.")}<div class="filters"><div class="search-box">${icon("search")}<input id="question-search" type="search" aria-label="بحث في الأسئلة" placeholder="ابحث عن فكرة أو سؤال…"></div><select id="question-section" aria-label="تصفية حسب القسم"><option value="all">كل الأقسام</option>${visibleSections()
-      .filter((s) => s.status !== "coming")
-      .map((s) => `<option value="${s.id}">${e(s.title)}</option>`)
-      .join(
-        "",
-      )}</select><select id="question-subject" aria-label="تصفية حسب المادة"><option value="all">كل المواد</option>${[...new Set(db.questions.map((q) => q.subject))].map((s) => `<option>${e(s)}</option>`).join("")}</select></div><div id="question-list">${
-      visibleQuestions()
-        .map((q) => questionCard(q))
-        .join("") ||
-      empty("لا توجد أسئلة بعد", "تُضاف الأسئلة من لوحة الإدارة.")
-    }</div>`,
+    pageHeading("الفهم يتقوّى بالتجربة", "سؤال يفتح لك فكرة.", "أسئلة مصنّفة حسب القسم والمادة. تُحفظ الإجابات في حسابك، وتنتقل الأخطاء إلى دفترك.") +
+      catalog + filters + questionList,
     "bank",
   );
 }

@@ -49,7 +49,7 @@ const tabGroups = [
   ["الذكاء الاصطناعي والنظام", ["ai","custom","audit","backups","data"]],
 ];
 export function adminPage() {
-  return `<div class="admin-shell rz-admin-v3"><aside class="admin-nav rz-admin-sidebar"><div class="rz-admin-top"><span class="rz-admin-mark">${icon("layers")}</span><div><b>رُزمة</b><small>مركز الإدارة والتحكم</small></div></div><div class="rz-admin-nav-caption">إدارة المنصة</div><nav class="rz-admin-nav">${tabGroups.map(([label, ids]) => `<div class="rz-admin-nav-group"><small>${label}</small>${tabs.filter(([id]) => ids.includes(id)).map(([id, title]) => `<button data-admin-tab="${id}" class="${tab === id ? "active" : ""}">${title}</button>`).join("")}</div>`).join("")}</nav><div class="rz-admin-foot"><span>إدارة آمنة</span><small>تغييراتك تُحفظ حسب صلاحياتك</small></div></aside><section id="admin-content" class="rz-admin-content">${content()}</section></div>`;
+  return `<div class="admin-shell rz-admin-v3"><aside class="admin-nav rz-admin-sidebar"><div class="rz-admin-top"><span class="rz-admin-mark">${icon("layers")}</span><div><b>رُزمة</b><small>مركز الإدارة والتحكم</small></div></div><div class="rz-admin-nav-caption">إدارة المنصة</div><label class="rz-admin-search"><span>ابحث عن أداة</span><input id="admin-nav-search" type="search" placeholder="الطلاب، الأسئلة، الدفع…" autocomplete="off"></label><nav class="rz-admin-nav">${tabGroups.map(([label, ids]) => `<div class="rz-admin-nav-group"><small>${label}</small>${tabs.filter(([id]) => ids.includes(id)).map(([id, title]) => `<button data-admin-tab="${id}" class="${tab === id ? "active" : ""}">${title}</button>`).join("")}</div>`).join("")}</nav><div class="rz-admin-foot"><span>إدارة آمنة</span><small>تغييراتك تُحفظ حسب صلاحياتك</small></div></aside><section id="admin-content" class="rz-admin-content">${content()}</section></div>`;
 }
 const table = (heads, rows) =>
   `<div class="admin-table-wrap"><table><thead><tr>${heads.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
@@ -889,11 +889,27 @@ export function mountAdmin(toast, rerender) {
       : ["instructors", "learning-tracks", "scheduler"].includes(tab)
         ? mountLearningAdmin(tab, toast, rerender)
         : mountAdminLive(tab, toast, rerender);
+  const navSearch = document.querySelector("#admin-nav-search");
+  const filterNavigation = () => {
+    const term = String(navSearch?.value || "").trim().toLocaleLowerCase("ar");
+    document.querySelectorAll(".rz-admin-nav-group").forEach((group) => {
+      const buttons = [...group.querySelectorAll("button[data-admin-tab]")];
+      let matches = 0;
+      buttons.forEach((button) => {
+        const visible = !term || button.textContent.toLocaleLowerCase("ar").includes(term);
+        button.hidden = !visible;
+        if (visible) matches += 1;
+      });
+      group.hidden = Boolean(term) && matches === 0;
+    });
+  };
+  if (navSearch?.addEventListener) navSearch.addEventListener("input", filterNavigation);
   document.addEventListener("click", click);
   document.addEventListener("submit", submit);
   document.addEventListener("change", change);
   return () => {
     cleanupLive();
+    if (navSearch?.removeEventListener) navSearch.removeEventListener("input", filterNavigation);
     document.removeEventListener("click", click);
     document.removeEventListener("submit", submit);
     document.removeEventListener("change", change);
