@@ -1369,18 +1369,21 @@ export function createApp(cfg = config()) {
             )
             .all(),
         );
-      if (path === "/api/admin/page-blocks" && method === "GET")
-        return send(
-          db.prepare(
-            `SELECT p.*,a.version_id AS activeVersionId,
-              (SELECT v.id FROM custom_versions v WHERE v.scope LIKE 'pageblock:' || p.id || ':%' ORDER BY v.created_at DESC LIMIT 1) AS latestVersionId,
-              (SELECT v.status FROM custom_versions v WHERE v.scope LIKE 'pageblock:' || p.id || ':%' ORDER BY v.created_at DESC LIMIT 1) AS latestStatus
-             FROM page_blocks p
-             LEFT JOIN custom_active a ON a.scope=p.scope
-             WHERE p.deleted_at IS NULL
-             ORDER BY p.page,p.slot,p.sort_order,p.created_at`,
-          ).all(),
-        );
+      if (path === "/api/admin/page-blocks" && method === "GET") {
+        const blocks = db.prepare(
+          `SELECT p.*,a.version_id AS activeVersionId,
+            (SELECT v.id FROM custom_versions v WHERE v.scope LIKE 'pageblock:' || p.id || ':%' ORDER BY v.created_at DESC LIMIT 1) AS latestVersionId,
+            (SELECT v.status FROM custom_versions v WHERE v.scope LIKE 'pageblock:' || p.id || ':%' ORDER BY v.created_at DESC LIMIT 1) AS latestStatus
+           FROM page_blocks p
+           LEFT JOIN custom_active a ON a.scope=p.scope
+           WHERE p.deleted_at IS NULL
+           ORDER BY p.page,p.slot,p.sort_order,p.created_at`,
+        ).all();
+        const versions = db.prepare(
+          "SELECT id,scope,status,created_at FROM custom_versions WHERE scope LIKE 'pageblock:%' ORDER BY created_at DESC LIMIT 100",
+        ).all().map(v => ({ ...v, ...(parsePageBlockScope(v.scope) || {}) }));
+        return send({ blocks, versions });
+      }
       if (path === "/api/admin/page-blocks" && method === "POST") {
         const b = await jsonBody(req, 400000);
         return send(saveCode(store, user, b, b.publish === true ? "published" : "draft"));
