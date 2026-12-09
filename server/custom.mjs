@@ -35,11 +35,11 @@ const LEGACY_SCOPES = new Set([
 ]);
 
 export function parsePageBlockScope(scope) {
-  const match = /^pageblock:([a-z0-9-]{3,16}):([a-z-]{2,20}):([a-z-]{2,20})$/.exec(String(scope || ""));
+  const match = /^pageblock:([a-z0-9-]{3,16}):([a-z-]{2,20}):([a-z0-9-]{2,32})$/.exec(String(scope || ""));
   if (!match) return null;
   const [, blockId, page, placement] = match;
-  if (!Object.hasOwn(PAGE_PLACEMENTS, page) || !PAGE_PLACEMENTS[page].includes(placement))
-    return null;
+  const validPlacement = Object.hasOwn(PAGE_PLACEMENTS, page) && (PAGE_PLACEMENTS[page].includes(placement) || (page === "home" && /^section-[a-z0-9-]{3,32}$/.test(placement)));
+  if (!validPlacement) return null;
   return { blockId, page, placement };
 }
 
@@ -49,8 +49,8 @@ export function codeInput(b) {
     const page = cleanText(b.page || "", 24);
     const placement = cleanText(b.placement || "", 24);
     const blockId = cleanText(b.blockId || "", 16).toLowerCase();
-    if (!Object.hasOwn(PAGE_PLACEMENTS, page) || !PAGE_PLACEMENTS[page].includes(placement))
-      fail(400, "مكان القسم غير صالح");
+    const validPlacement = Object.hasOwn(PAGE_PLACEMENTS, page) && (PAGE_PLACEMENTS[page].includes(placement) || (page === "home" && /^section-[a-z0-9-]{3,32}$/.test(placement)));
+    if (!validPlacement) fail(400, "مكان القسم غير صالح");
     if (!/^[a-z0-9-]{3,16}$/.test(blockId))
       fail(400, "معرّف القسم غير صالح");
     scope = `pageblock:${blockId}:${page}:${placement}`;
