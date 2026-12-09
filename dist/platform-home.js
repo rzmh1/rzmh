@@ -51,4 +51,6 @@ export function platformHome() {
     </section>
     ${config.sections.filter(c => c.visible).map(c => `<div data-page-slot="home:${e(c.id)}">${sectionsMarkup[c.id] ? sectionsMarkup[c.id](c) : storefrontSection(c)}</div>`).join("")}
     ${config.sections.some(c => c.id === "pricing" && c.visible) ? "" : `<div class="container">${paymentNotice()}</div>`}
-    <div data-page-slot="home:bottom"></div>\n  </div>`;\n}
+    <div data-page-slot="home:bottom"></div>
+  </div>`;
+}
