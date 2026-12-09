@@ -5,7 +5,9 @@ import { transform } from "esbuild";
 import { studentTabbar } from "../dist/student-shell.js";
 import { teacherBoardMarkup } from "../dist/live-pages.js";
 import { bankPage } from "../dist/pages.js";
-import { subscriptionSection } from "../dist/storefront.js";
+import { subscriptionSection, storefrontSection } from "../dist/storefront.js";
+import { storeConfig } from "../dist/store-config.js";
+import { studentFrame } from "../dist/student-shell.js";
 import { db, defaults, student } from "../dist/data.js";
 import { normalizeContent } from "../server/learning-model.mjs";
 
@@ -82,4 +84,51 @@ test("experience stylesheet parses and quiz route mounts the smart pen with tuto
   await transform(css, { loader: "css" });
   assert.ok(app.includes('["lesson","bank","tests","quiz","results"].includes(r)'));
   assert.ok(tutor.includes("data-tutor-prompt"));
+});
+
+test("owner-created homepage sections are rendered and student pages expose safe custom placement anchors", () => {
+  const original = structuredClone(db);
+  try {
+    Object.assign(db, normalizeContent(defaults));
+    db.storefront = {
+      customSections: [{
+        id: "section-test1234",
+        custom: true,
+        label: "قسم تجريبي",
+        eyebrow: "من الإدارة",
+        title: "عنوان القسم",
+        description: "وصف القسم",
+        content: "محتوى إضافي",
+        order: 12,
+        visible: true,
+      }],
+    };
+    const config = storeConfig(db);
+    const section = config.sections.find(item => item.id === "section-test1234");
+    assert.ok(section);
+    assert.equal(section.custom, true);
+    const html = storefrontSection(section);
+    assert.ok(html.includes('id="section-test1234"'));
+    assert.ok(html.includes("عنوان القسم"));
+    assert.ok(html.includes("محتوى إضافي"));
+    const student = studentFrame("<div>محتوى الطالب</div>", "dashboard");
+    assert.ok(student.includes('data-page-slot="student:top"'));
+    assert.ok(student.includes('data-page-slot="dashboard:top"'));
+    assert.ok(student.includes('data-page-slot="dashboard:bottom"'));
+  } finally {
+    restoreDb(original);
+  }
+});
+
+test("admin page builder is wired into the admin console and page blocks are mounted by their selected slot", async () => {
+  const admin = await readFile(new URL("../dist/admin.js", import.meta.url), "utf8");
+  const live = await readFile(new URL("../dist/admin-live.js", import.meta.url), "utf8");
+  const builder = await readFile(new URL("../dist/page-builder-admin.js", import.meta.url), "utf8");
+  const app = await readFile(new URL("../dist/app.js", import.meta.url), "utf8");
+  assert.ok(admin.includes('["page-builder", "محرر الصفحات والأقسام"]'));
+  assert.ok(live.includes('return mountPageBuilderAdmin(target, toast)'));
+  assert.ok(builder.includes("/api/admin/page-blocks"));
+  assert.ok(builder.includes("data-pb-save"));
+  assert.ok(app.includes("data-page-slot"));
+  assert.ok(app.includes("data-page-block"));
 });
