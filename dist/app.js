@@ -973,7 +973,7 @@ function scopedPageBlockCss(css, scope) {
     const selectors = prelude.split(",").map(value => value.trim()).filter(Boolean);
     if (!selectors.length) continue;
     const scoped = selectors.flatMap(selector => {
-      if (/^(?:html|body|:root)(?:$|\\s|[.#:>+~])/.test(selector))
+      if (/^(?:html|body|:root)(?:$|\s|[.#:>+~])/.test(selector))
         return [scope + selector.replace(/^(?:html|body|:root)/, "")];
       return [scope + selector, scope + " " + selector];
     });
